@@ -467,7 +467,7 @@ async function getWalmartProduct(tabId) {
                         );
 
                         const modelMatch = line.match(
-                            /^Model(?:\s+Number)?\s*:?\s*(.*)$/i
+                            /^Model(?:\sname)?\s*:?\s*(.*)$/i
                         );
 
                         if (brandMatch) {

@@ -39,10 +39,10 @@ deactivate nondestructive
 if [ "${OSTYPE:-}" = "cygwin" ] || [ "${OSTYPE:-}" = "msys" ] ; then
     # transform D:\path\to\venv to /d/path/to/venv on MSYS
     # and to /cygdrive/d/path/to/venv on Cygwin
-    export VIRTUAL_ENV=$(cygpath '/mnt/c/Users/diego/OneDrive/Escritorio/Apuntes/4Carrera/CS 5950 - Cloud Computing/WebExtensionProject/smartcart/frontend/extension/flask_app/.venv')
+    export VIRTUAL_ENV=$(cygpath '/mnt/c/Users/diego/OneDrive/Escritorio/Apuntes/4Carrera/CS 5950 - Cloud Computing/WebExtensionProject/smartcart/frontend/flask_app/.venv')
 else
     # use the path as-is
-    export VIRTUAL_ENV='/mnt/c/Users/diego/OneDrive/Escritorio/Apuntes/4Carrera/CS 5950 - Cloud Computing/WebExtensionProject/smartcart/frontend/extension/flask_app/.venv'
+    export VIRTUAL_ENV='/mnt/c/Users/diego/OneDrive/Escritorio/Apuntes/4Carrera/CS 5950 - Cloud Computing/WebExtensionProject/smartcart/frontend/flask_app/.venv'
 fi
 
 _OLD_VIRTUAL_PATH="$PATH"

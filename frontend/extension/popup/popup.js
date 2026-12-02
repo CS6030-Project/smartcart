@@ -1,14 +1,15 @@
 // popup.js
 
-import { Scrapper } from "./scrappers/Scrapper.js";
-import { WalmartScrapper } from "./scrappers/WalmartScrapper.js";
+import { Scrapper } from "../scrappers/Scrapper.js";
+import { WalmartScrapper } from "../scrappers/WalmartScrapper.js";
 
-import { ApiClient } from "./managers/ApiClient.js";
-import { PopupView } from "./managers/PopupView.js";
+import { ApiClient } from "../managers/ApiClient.js";
+import { PopupView } from "../managers/PopupView.js";
 
 document.addEventListener("DOMContentLoaded", () => {
 
     const button = document.getElementById("myButton");
+    const dashboardButton = document.getElementById("dashboardButton");
 
     const apiClient = new ApiClient();
     const popupView = new PopupView();
@@ -17,6 +18,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const scrappers = [
         new WalmartScrapper()
     ];
+
+    // Abrir dashboard
+    if (dashboardButton) {
+        dashboardButton.addEventListener("click", () => {
+            chrome.tabs.create({
+                url: chrome.runtime.getURL("../extensionDashboard/dashboard.html")
+            });
+        });
+    }
 
     if (!button) {
         console.error("Button not found.");

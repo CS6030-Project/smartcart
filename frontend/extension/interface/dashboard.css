@@ -1,0 +1,241 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: 'DM Sans', sans-serif;
+    color: #f4f3ff;
+
+    background:
+        radial-gradient(circle at 90% 5%, #4930a6 0%, transparent 35%),
+        radial-gradient(circle at 0% 100%, #183d53 0%, transparent 40%),
+        #10101c;
+}
+
+/* HEADER */
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 35px 7%;
+
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.dashboard-header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 32px;
+
+    background: linear-gradient(
+        110deg,
+        #ffffff,
+        #b6a3ff,
+        #8cf5d0
+    );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.dashboard-header p {
+    margin-top: 7px;
+    color: #9996b5;
+    font-size: 14px;
+}
+
+#product-count {
+    background: rgba(128,97,237,0.15);
+    border: 1px solid rgba(174,156,255,0.25);
+    padding: 10px 16px;
+    border-radius: 12px;
+    color: #c9baff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* MAIN */
+
+.dashboard-container {
+    width: 86%;
+    max-width: 1250px;
+    margin: 55px auto;
+}
+
+.welcome {
+    margin-bottom: 35px;
+}
+
+.welcome h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 27px;
+    margin-bottom: 8px;
+}
+
+.welcome p {
+    color: #9996b5;
+    font-size: 14px;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+    text-align: center;
+    padding: 75px 20px;
+
+    background: rgba(255,255,255,0.035);
+    border: 1px dashed rgba(174,156,255,0.3);
+    border-radius: 20px;
+}
+
+.empty-state span {
+    display: block;
+    font-size: 48px;
+    color: #a995ff;
+    margin-bottom: 15px;
+}
+
+.empty-state h3 {
+    font-size: 19px;
+    margin-bottom: 10px;
+}
+
+.empty-state p {
+    color: #9996b5;
+    font-size: 14px;
+}
+
+/* PRODUCT GRID */
+
+#bookmarks-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 22px;
+}
+
+.product-card {
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 23px;
+    backdrop-filter: blur(14px);
+    animation: fadeIn 0.4s ease;
+}
+
+.product-card h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    margin-bottom: 15px;
+    overflow-wrap: anywhere;
+}
+
+.product-info {
+    color: #aaa5c7;
+    font-size: 13px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.product-info strong {
+    color: #e5deff;
+}
+
+.product-url {
+    display: inline-block;
+    margin-top: 12px;
+    color: #a995ff;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.product-url:hover {
+    color: #8cf5d0;
+}
+
+/* OFFERS */
+
+.product-card h4 {
+    margin-top: 22px;
+    margin-bottom: 12px;
+    color: #c9baff;
+    font-size: 13px;
+}
+
+.offer-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 0;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 12px;
+    color: #aaa5c7;
+}
+
+.offer-price {
+    color: #8cf5d0;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* REMOVE BUTTON */
+
+.remove-btn {
+    margin-top: 20px;
+    width: 100%;
+    padding: 11px;
+    border: 1px solid rgba(255,100,120,0.25);
+    border-radius: 10px;
+    background: rgba(255,100,120,0.08);
+    color: #ff9eae;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.remove-btn:hover {
+    background: rgba(255,100,120,0.18);
+}
+
+/* ANIMATION */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 600px) {
+    .dashboard-header {
+        padding: 25px 5%;
+    }
+
+    .dashboard-header h1 {
+        font-size: 24px;
+    }
+
+    .dashboard-container {
+        width: 90%;
+        margin: 35px auto;
+    }
+
+    #bookmarks-container {
+        grid-template-columns: 1fr;
+    }
+}
+

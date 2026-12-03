@@ -1,4 +1,3 @@
-
 export class PopupView {
 
     constructor() {
@@ -11,14 +10,12 @@ export class PopupView {
         this.bookmarkButton = document.getElementById("bookmarkButton");
 
         this.currentProduct = null;
-        this.currentOffers = [];
+        this.currentOffers = null;
 
-        // Hide scanned information initially
         if (this.scannedInfoElement) {
             this.scannedInfoElement.style.display = "none";
         }
 
-        // Hide bookmark button initially
         if (this.bookmarkButton) {
             this.bookmarkButton.style.display = "none";
 
@@ -29,8 +26,6 @@ export class PopupView {
     }
 
 
-    // UPDATE SCANNED PRODUCT INFORMATION
-
     updateProduct(product) {
 
         if (!product || (!product.url && !product.brand && !product.model)) {
@@ -39,7 +34,6 @@ export class PopupView {
 
         this.currentProduct = product;
 
-        // Show scanned information
         if (this.scannedInfoElement) {
             this.scannedInfoElement.style.display = "block";
         }
@@ -56,12 +50,9 @@ export class PopupView {
             this.modelElement.textContent = product.model || "N/A";
         }
 
-        // Show bookmark button
         if (this.bookmarkButton) {
             this.bookmarkButton.style.display = "inline-block";
             this.bookmarkButton.textContent = "☆ Bookmark";
-
-            // Disable until bookmark status is checked
             this.bookmarkButton.disabled = true;
 
             this.updateBookmarkState();
@@ -69,135 +60,301 @@ export class PopupView {
     }
 
 
-    // UPDATE OFFERS
+    updateOffers(data) {
 
-    updateOffers(offers) {
-
-        this.currentOffers = offers || [];
+        this.currentOffers = data &&
+            Array.isArray(data.comparisons)
+            ? data
+            : null;
 
         if (!this.offersElement) return;
 
         this.offersElement.replaceChildren();
 
-        if (!offers || offers.length === 0) {
-            this.offersElement.textContent = "No offers found.";
+        if (!this.currentOffers ||
+            this.currentOffers.comparisons.length === 0) {
+
+            this.showEmptyOffers();
             return;
         }
 
-        const table = document.createElement("table");
-        table.id = "offers-table";
+        const comparisons = this.currentOffers.comparisons;
 
-        // Create table header
-        const thead = document.createElement("thead");
-        const headerRow = document.createElement("tr");
+        const summary = document.createElement("div");
+        summary.className = "offers-summary";
 
-        ["Retailer", "Price", "Discount", "Used"].forEach(header => {
-            const th = document.createElement("th");
-            th.textContent = header;
-            headerRow.appendChild(th);
-        });
+        const title = document.createElement("h3");
+        title.textContent = "Available comparisons";
 
-        thead.appendChild(headerRow);
-        table.appendChild(thead);
+        const source = document.createElement("p");
+        source.textContent =
+            `Source model: ${this.currentOffers.sourceModel || "N/A"}`;
 
-        // Create table body
-        const tbody = document.createElement("tbody");
+        summary.append(title, source);
+        this.offersElement.appendChild(summary);
 
-        offers.forEach(offer => {
+        // EXACT MATCHES
 
-            const row = document.createElement("tr");
+        const exactMatches = comparisons.filter(
+            offer => offer.classification === "EXACT"
+        );
 
-            [
-                offer.retailer,
-                offer.price,
-                offer.discount,
-                offer.used
-            ].forEach(value => {
+        const otherMatches = comparisons.filter(
+            offer => offer.classification !== "EXACT"
+        );
 
-                const td = document.createElement("td");
-                td.textContent = value ?? "N/A";
+        if (exactMatches.length > 0) {
 
-                row.appendChild(td);
-            });
-
-            tbody.appendChild(row);
-        });
-
-        table.appendChild(tbody);
-        this.offersElement.appendChild(table);
-    }
-
-
-    // CHECK WHETHER PRODUCT IS ALREADY BOOKMARKED
-
-    async updateBookmarkState() {
-
-        if (!this.currentProduct || !this.bookmarkButton) return;
-
-        try {
-
-            const result = await chrome.storage.local.get({
-                bookmarks: []
-            });
-
-            const bookmarks = result.bookmarks;
-
-            const alreadyBookmarked = bookmarks.some(saved =>
-                this.isSameProduct(saved, this.currentProduct)
+            const exactSection = this.createSection(
+                `Exact matches (${exactMatches.length})`,
+                true
             );
 
-            if (alreadyBookmarked) {
+            this.renderOffers(exactMatches, exactSection.content, true);
 
-                this.bookmarkButton.textContent = "✓ Bookmarked";
-                this.bookmarkButton.disabled = true;
+            this.offersElement.appendChild(exactSection.element);
+        }
 
-            } else {
+        // OTHER CLASSIFICATIONS
 
-                this.bookmarkButton.textContent = "☆ Bookmark";
-                this.bookmarkButton.disabled = false;
+        if (otherMatches.length > 0) {
 
-            }
+            const groups = {};
 
-        } catch (error) {
+            otherMatches.forEach(offer => {
 
-            console.error("Error checking bookmarks:", error);
+                const classification =
+                    offer.classification || "UNKNOWN";
 
-            this.bookmarkButton.textContent = "☆ Bookmark";
-            this.bookmarkButton.disabled = false;
+                if (!groups[classification]) {
+                    groups[classification] = [];
+                }
+
+                groups[classification].push(offer);
+            });
+
+            Object.entries(groups).forEach(([classification, offers]) => {
+
+                const section = this.createSection(
+                    `${this.formatClassification(classification)} (${offers.length})`,
+                    false
+                );
+
+                this.renderOffers(offers, section.content, false);
+
+                this.offersElement.appendChild(section.element);
+            });
         }
     }
 
 
-    // CHECK PRODUCT IDENTITY
+    createSection(title, open) {
 
-    isSameProduct(product1, product2) {
+        const details = document.createElement("details");
+        details.open = open;
 
-        if (product1.url && product2.url) {
+        details.style.marginBottom = "12px";
+        details.style.padding = "12px";
+        details.style.borderRadius = "12px";
+        details.style.background = "rgba(255,255,255,0.045)";
+        details.style.border = "1px solid rgba(255,255,255,0.09)";
 
-            return product1.url.replace(/\/+$/, "").toLowerCase() ===
-                   product2.url.replace(/\/+$/, "").toLowerCase();
+        const summary = document.createElement("summary");
+        summary.textContent = title;
+        summary.style.cursor = "pointer";
+        summary.style.fontWeight = "700";
+        summary.style.fontSize = "13px";
+        summary.style.color = "#c9baff";
+        summary.style.marginBottom = "10px";
 
-        }
+        const content = document.createElement("div");
 
-        const brand1 = (product1.brand || "").trim().toLowerCase();
-        const model1 = (product1.model || "").trim().toLowerCase();
+        details.append(summary, content);
 
-        const brand2 = (product2.brand || "").trim().toLowerCase();
-        const model2 = (product2.model || "").trim().toLowerCase();
-
-        return !!(brand1 || model1) &&
-               brand1 === brand2 &&
-               model1 === model2;
+        return {
+            element: details,
+            content: content
+        };
     }
 
+    renderOffers(offers, container, limitExact) {
 
-    // SAVE BOOKMARK
+        const initialLimit = 5;
+
+        const visibleOffers = limitExact
+            ? offers.slice(0, initialLimit)
+            : offers;
+
+        const hiddenOffers = limitExact
+            ? offers.slice(initialLimit)
+            : [];
+
+        const renderList = (list, target) => {
+
+            list.forEach(offer => {
+
+                const card = document.createElement("div");
+
+                card.style.padding = "12px";
+                card.style.marginBottom = "9px";
+                card.style.borderRadius = "10px";
+                card.style.background = "rgba(255,255,255,0.055)";
+                card.style.border = "1px solid rgba(255,255,255,0.07)";
+
+                const retailer = document.createElement("strong");
+                retailer.textContent = this.formatRetailer(offer.retailer);
+                retailer.style.display = "block";
+                retailer.style.color = "#e5deff";
+                retailer.style.fontSize = "12px";
+
+                const model = document.createElement("p");
+                model.textContent = offer.candidateModel || "N/A";
+                model.style.color = "#aaa5c7";
+                model.style.fontSize = "11px";
+                model.style.marginTop = "5px";
+
+                const price = document.createElement("strong");
+                price.textContent = this.formatPrice(
+                    offer.price,
+                    offer.currency
+                );
+                price.style.display = "block";
+                price.style.color = "#8cf5d0";
+                price.style.marginTop = "7px";
+                price.style.fontSize = "13px";
+
+                card.append(retailer, model, price);
+
+                if (offer.url) {
+
+                    const link = document.createElement("a");
+
+                    link.href = offer.url;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "View product ↗";
+
+                    link.style.display = "inline-block";
+                    link.style.marginTop = "8px";
+                    link.style.color = "#a995ff";
+                    link.style.fontSize = "11px";
+                    link.style.textDecoration = "none";
+
+                    card.appendChild(link);
+                }
+
+                if (
+                    (offer.reasons && offer.reasons.length > 0) ||
+                    (offer.evidence && Object.keys(offer.evidence).length > 0)
+                ) {
+
+                    const extra = document.createElement("details");
+                    extra.style.marginTop = "9px";
+
+                    const extraSummary = document.createElement("summary");
+                    extraSummary.textContent = "View details";
+                    extraSummary.style.cursor = "pointer";
+                    extraSummary.style.color = "#b6a3ff";
+                    extraSummary.style.fontSize = "11px";
+
+                    extra.appendChild(extraSummary);
+
+                    if (offer.reasons && offer.reasons.length > 0) {
+
+                        const reasonsTitle = document.createElement("p");
+                        reasonsTitle.textContent = "Reasons";
+                        reasonsTitle.style.fontWeight = "700";
+                        reasonsTitle.style.marginTop = "8px";
+                        reasonsTitle.style.fontSize = "11px";
+
+                        const reasonsList = document.createElement("ul");
+
+                        offer.reasons.forEach(reason => {
+
+                            const item = document.createElement("li");
+                            item.textContent = reason;
+                            item.style.marginLeft = "15px";
+                            item.style.fontSize = "11px";
+                            item.style.color = "#aaa5c7";
+
+                            reasonsList.appendChild(item);
+                        });
+
+                        extra.append(reasonsTitle, reasonsList);
+                    }
+
+                    if (offer.evidence && Object.keys(offer.evidence).length > 0) {
+
+                        const evidenceTitle = document.createElement("p");
+                        evidenceTitle.textContent = "Evidence";
+                        evidenceTitle.style.fontWeight = "700";
+                        evidenceTitle.style.marginTop = "8px";
+                        evidenceTitle.style.fontSize = "11px";
+
+                        const evidenceText = document.createElement("pre");
+                        evidenceText.textContent =
+                            JSON.stringify(offer.evidence, null, 2);
+
+                        evidenceText.style.whiteSpace = "pre-wrap";
+                        evidenceText.style.overflowWrap = "anywhere";
+                        evidenceText.style.fontSize = "10px";
+                        evidenceText.style.color = "#aaa5c7";
+
+                        extra.append(evidenceTitle, evidenceText);
+                    }
+
+                    card.appendChild(extra);
+                }
+
+                target.appendChild(card);
+            });
+        };
+
+        renderList(visibleOffers, container);
+
+        if (hiddenOffers.length > 0) {
+
+            const hiddenContainer = document.createElement("div");
+            hiddenContainer.style.display = "none";
+
+            renderList(hiddenOffers, hiddenContainer);
+
+            const button = document.createElement("button");
+
+            let expanded = false;
+
+            button.textContent = `View ${hiddenOffers.length} more`;
+
+            button.style.width = "100%";
+            button.style.padding = "10px";
+            button.style.marginTop = "4px";
+            button.style.borderRadius = "9px";
+            button.style.border = "1px solid rgba(174,156,255,0.3)";
+            button.style.background = "rgba(128,97,237,0.15)";
+            button.style.color = "#c9baff";
+            button.style.fontWeight = "700";
+            button.style.cursor = "pointer";
+
+            button.addEventListener("click", () => {
+
+                expanded = !expanded;
+
+                hiddenContainer.style.display =
+                    expanded ? "block" : "none";
+
+                button.textContent = expanded
+                    ? "View less"
+                    : `View ${hiddenOffers.length} more`;
+            });
+
+            container.append(hiddenContainer, button);
+        }
+    }
 
     async bookmarkProduct() {
 
         if (!this.currentProduct || !this.bookmarkButton) return;
 
-        // Prevent multiple clicks
         this.bookmarkButton.disabled = true;
 
         try {
@@ -208,7 +365,6 @@ export class PopupView {
 
             const bookmarks = result.bookmarks;
 
-            // Check for duplicates
             const alreadyBookmarked = bookmarks.some(saved =>
                 this.isSameProduct(saved, this.currentProduct)
             );
@@ -219,22 +375,18 @@ export class PopupView {
                 return;
             }
 
-            // Prepare product information
             const productToSave = {
                 ...this.currentProduct,
-                offers: this.currentOffers,
+                comparisonData: this.currentOffers,
                 savedAt: new Date().toISOString()
             };
 
-            // Add product to bookmarks
             bookmarks.push(productToSave);
 
-            // Save to Chrome local storage
             await chrome.storage.local.set({
                 bookmarks: bookmarks
             });
 
-            // Update button
             this.bookmarkButton.textContent = "✓ Bookmarked";
             this.bookmarkButton.disabled = true;
 
@@ -250,12 +402,99 @@ export class PopupView {
     }
 
 
-    // DISPLAY ERRORS
-
     showError(message) {
 
         console.error(message);
     }
+    
+    async updateBookmarkState() {
 
+        if (!this.bookmarkButton || !this.currentProduct) return;
+
+        try {
+
+            const result = await chrome.storage.local.get({
+                bookmarks: []
+            });
+
+            const isBookmarked = result.bookmarks.some(saved =>
+                this.isSameProduct(saved, this.currentProduct)
+            );
+
+            this.bookmarkButton.classList.toggle("bookmarked", isBookmarked);
+            this.bookmarkButton.textContent =
+                isBookmarked ? "✓ Bookmarked" : "☆ Bookmark";
+            this.bookmarkButton.disabled = isBookmarked;
+
+        } catch (error) {
+
+            console.error("Error checking bookmark state:", error);
+            this.bookmarkButton.disabled = false;
+        }
+    }
+
+    showEmptyOffers(message = "No matching products found.") {
+
+        if (!this.offersElement) return;
+
+        this.offersElement.replaceChildren();
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "empty-offers";
+
+        const text = document.createElement("p");
+        text.textContent = message;
+
+        wrapper.appendChild(text);
+        this.offersElement.appendChild(wrapper);
+    }
+
+
+    // HELPERS
+
+    isSameProduct(a, b) {
+
+        if (!a || !b) return false;
+
+        if (a.url && b.url) return a.url === b.url;
+
+        return a.brand === b.brand && a.model === b.model;
+    }
+
+    formatRetailer(retailer) {
+
+        if (!retailer) return "Unknown retailer";
+
+        return retailer.charAt(0).toUpperCase() + retailer.slice(1);
+    }
+
+    formatClassification(classification) {
+
+        const labels = {
+            EXACT: "Exact matches",
+            INSUFFICIENT_EVIDENCE: "Insufficient evidence",
+            SIMILAR: "Similar matches",
+            DIFFERENT: "Different products",
+            UNKNOWN: "Other matches"
+        };
+
+        return labels[classification] || classification || "Unknown";
+    }
+
+    formatPrice(price, currency) {
+
+        if (price == null) return "N/A";
+
+        try {
+
+            return new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: currency || "USD"
+            }).format(price);
+
+        } catch {
+
+            return `${price} ${currency || ""}`.trim();
+        }
+    }
 }
-

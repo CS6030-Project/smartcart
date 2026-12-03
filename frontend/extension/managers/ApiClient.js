@@ -1,34 +1,37 @@
+
 // managers/ApiClient.js
 
 export class ApiClient {
 
-    constructor(baseUrl = "http://127.0.0.1:5000") {
+    constructor(
+        baseUrl = "https://smartcart-api-507566008088.us-central1.run.app/api/v1"
+    ) {
         this.baseUrl = baseUrl;
     }
 
     async getOffers(brand, model) {
+
         if (!brand || !model) {
             console.error("Missing brand or model.");
             return null;
         }
 
         try {
-            const safeBrand = encodeURIComponent(
-                brand.trim().toLowerCase()
-            );
 
-            const safeModel = encodeURIComponent(
-                model.trim().toUpperCase()
-            );
-
-            const url =
-                `${this.baseUrl}/${safeBrand}/${safeModel}`;
+            const url = `${this.baseUrl}/compare`;
 
             const response = await fetch(url, {
-                method: "GET",
+                method: "POST",
                 headers: {
+                    "Content-Type": "application/json",
                     "Accept": "application/json"
-                }
+                },
+                body: JSON.stringify({
+                    product: {
+                        brand: brand,
+                        model: model
+                    }
+                })
             });
 
             if (!response.ok) {
@@ -37,11 +40,26 @@ export class ApiClient {
                 );
             }
 
-            return await response.json();
+            const data = await response.json();
+
+            // New API response:
+            // {
+            //   sourceModel: "...",
+            //   comparisons: [...]
+            // }
+
+            if (!data || !Array.isArray(data.comparisons)) {
+                console.error("Invalid API response:", data);
+                return null;
+            }
+
+            return data;
 
         } catch (error) {
+
             console.error("API communication error:", error);
             return null;
         }
     }
 }
+

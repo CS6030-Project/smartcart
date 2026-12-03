@@ -61,14 +61,11 @@ h1::before {
     padding: 10px 13px;
     border: 1px solid rgba(174, 156, 255, 0.25);
     border-radius: 10px;
-
     background: rgba(128, 97, 237, 0.15);
     color: #c8b9ff;
-
     font-family: 'DM Sans', sans-serif;
     font-size: 12px;
     font-weight: 700;
-
     white-space: nowrap;
     cursor: pointer;
     transition: all 0.25s ease;
@@ -121,8 +118,31 @@ h1::before {
     margin-bottom: 22px;
 }
 
+.offers-summary {
+    margin-bottom: 12px;
+    padding: 12px;
+    background: rgba(128, 97, 237, 0.12);
+    border: 1px solid rgba(174, 156, 255, 0.2);
+    border-radius: 12px;
+}
+
+.offers-summary h3 {
+    font-size: 15px;
+    margin-bottom: 6px;
+    color: #e5deff;
+}
+
+.offers-summary p {
+    color: #aaa5c7;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
 #offers-table {
+    display: block;
     width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
     border-collapse: separate;
     border-spacing: 0 9px;
     font-size: 12px;
@@ -142,6 +162,8 @@ h1::before {
     background: rgba(255, 255, 255, 0.07);
     padding: 13px 9px;
     color: #e9e6ff;
+    font-size: 11px;
+    vertical-align: middle;
     border-top: 1px solid rgba(255,255,255,0.06);
     border-bottom: 1px solid rgba(255,255,255,0.06);
 }
@@ -166,7 +188,73 @@ h1::before {
     color: #8cf5d0;
 }
 
-#offers p {
+/* CLASSIFICATIONS */
+
+.classification {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.classification.exact {
+    background: rgba(140, 245, 208, 0.13);
+    color: #8cf5d0;
+}
+
+.classification.insufficient {
+    background: rgba(255, 190, 100, 0.13);
+    color: #ffc77d;
+}
+
+.classification.similar {
+    background: rgba(128, 180, 255, 0.13);
+    color: #9dc7ff;
+}
+
+.classification.different {
+    background: rgba(255, 100, 120, 0.13);
+    color: #ff9eae;
+}
+
+.classification.unknown {
+    background: rgba(255, 255, 255, 0.1);
+    color: #aaa5c7;
+}
+
+/* COMPARISON REASONS */
+
+.comparison-reasons {
+    margin-top: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.reason-card {
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.reason-card strong {
+    color: #c9baff;
+    font-size: 11px;
+}
+
+.reason-card ul {
+    margin: 8px 0 0 16px;
+    color: #aaa5c7;
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: normal;
+}
+
+/* EMPTY STATE */
+
+#offers > p {
     text-align: center;
     padding: 24px 15px;
     border: 1px dashed rgba(174, 156, 255, 0.3);
@@ -175,14 +263,6 @@ h1::before {
     color: #aaa5c7;
     font-size: 13px;
     line-height: 1.6;
-}
-
-#offers p::before {
-    content: "⌕";
-    display: block;
-    font-size: 32px;
-    color: #a995ff;
-    margin-bottom: 5px;
 }
 
 /* ACTION BUTTONS */
@@ -199,11 +279,9 @@ h1::before {
     padding: 15px 8px;
     border: none;
     border-radius: 13px;
-
     font-family: 'Space Grotesk', sans-serif;
     font-size: 14px;
     font-weight: 700;
-
     cursor: pointer;
     transition: all 0.25s ease;
 }

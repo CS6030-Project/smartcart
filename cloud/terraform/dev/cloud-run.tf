@@ -21,6 +21,13 @@ resource "google_cloud_run_v2_service" "api" {
       dynamic "env" {
         for_each = var.enable_api_database ? [1] : []
         content {
+          name  = "SPRING_PROFILES_ACTIVE"
+          value = "db"
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_api_database ? [1] : []
+        content {
           name  = "SPRING_DATASOURCE_URL"
           value = "jdbc:postgresql:///smartcart?cloudSqlInstance=${google_sql_database_instance.postgres.connection_name}&socketFactory=com.google.cloud.sql.postgres.SocketFactory"
         }

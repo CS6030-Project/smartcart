@@ -1,41 +1,268 @@
-# The same collector runs locally and in Cloud Run; CLI/env controls run size.
+# All ten adapters are enabled. Before live use, confirm permitted collection and retention; robots checks are not a license.
+# Candidate category routes are researched, not guaranteed accessible.
 collector:
   source: scrape
-  max_records: 25
-  # "seeds" uses known product pages. "category" also discovers products from
-  # configured category URLs and next-page links, bounded by the limits below.
-  discovery_mode: seeds
-  max_pages_per_category: 2
+  max_records: 500
+  parallel_workers: 3
+  discovery_mode: category
+  models_per_category: 25
+  max_attempts: 900
+  max_runtime_seconds: 3000
+  max_pages_per_category: 3
+  max_candidates_per_retailer_category: 80
   http:
-    delay_seconds: 2.0
-    timeout_seconds: 15
+    delay_seconds: 3.0
+    timeout_seconds: 30
+    render_timeout_seconds: 12
     respect_robots: true
-    max_html_bytes: 3000000
+    max_html_bytes: 12000000
   retailers:
+    abt:
+      enabled: true
+      status: repeatable_product_evidence
+      products:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.abt.com/LG-OLED-evo-AI-C6-4K-65-Inch-Smart-TV-OLED65C6PUA/p/240655.html
+      - category: refrigerator
+        brand: Whirlpool
+        model: WRS325SDHZ
+        url: https://www.abt.com/Whirlpool-24.55-Cu.-Ft-Side-By-Side-Refrigerator-36-Inch-Wide-in-Fingerprint-Resistant-Stainless-Steel-WRS325SDHZ/p/113758.html
+      - category: dishwasher
+        brand: GE
+        model: GDT650SYVFS
+        url: https://www.abt.com/GE-24-Inch-Top-Control-Dishwasher-With-Sanitize-Cycle-In-Fingerprint-Resistant-Stainless-Steel-GDT650SYVFS/p/196627.html
+      - category: washing_machine
+        brand: LG
+        model: WM4000HBA
+        url: https://www.abt.com/LG-4.5-Cu.-Ft.-Black-Steel-Smart-Wi-Fi-Enabled-Front-Load-Washer-With-TurboWash-360-And-Built-In-Intelligence-WM4000HBA/p/148496.html
+      - category: air_conditioner
+        brand: LG
+        model: LW6024R
+        url: https://www.abt.com/LG-Window-Air-Conditioner-6-000-BTU-115V-with-Cooling-System-LW6024R/p/203102.html
+      - category: air_conditioner
+        brand: GE
+        model: AHTT08BC
+        url: https://www.abt.com/GE-Profile-ClearView-8-300-BTU-115-V-White-Smart-Ultra-Quiet-Window-Air-Conditioner-AHTT08BC/p/169484.html
+      - category: television
+        brand: LG
+        model: OLED55C6PUA
+        url: https://www.abt.com/LG-OLED-evo-AI-C6-4K-55-Inch-Smart-TV-OLED55C6PUA/p/240656.html
+      category_urls:
+        television:
+        - https://www.abt.com/OLED-TVs/c/2282.html
+        - https://www.abt.com/QLED-TV/c/2481.html
+        refrigerator:
+        - https://www.abt.com/Side-by-Side-Refrigerators/c/117.html
+        - https://www.abt.com/French-Door-Refrigerators/c/2356.html
+        dishwasher:
+        - https://www.abt.com/Built-In-Dishwashers/c/482.html
+        washing_machine:
+        - https://www.abt.com/Front-Load-Washing-Machines/c/918.html
+        - https://www.abt.com/Top-Load-Washers/c/328.html
+        air_conditioner:
+        - https://www.abt.com/Window-Air-Conditioners/c/118.html
+    electronicexpress:
+      enabled: true
+      status: repeatable_product_evidence
+      products:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.electronicexpress.com/catalog/69828/lg-oled65c6p-65-inches-class-c6-series-4k-oled-smart-tv
+      - category: refrigerator
+        brand: Whirlpool
+        model: WRS325SDHZ
+        url: https://www.electronicexpress.com/catalog/180080/Whirlpool-WRS325SDHZ
+      - category: dishwasher
+        brand: GE
+        model: GDT650SYVFS
+        url: https://www.electronicexpress.com/catalog/209467/ge-gdt650syvfs-47-dba-stainless-steel-top-control-dishwasher
+      - category: washing_machine
+        brand: LG
+        model: WM4000HBA
+        url: https://www.electronicexpress.com/catalog/192201/lg-wm4000hba-4-5-cu-ft-ultra-large-capacity-front-load-smart-washer
+      - category: air_conditioner
+        brand: LG
+        model: LW6024R
+        url: https://www.electronicexpress.com/catalog/213999/6000-btu-window-air-conditioner
+      category_urls:
+        television:
+        - https://www.electronicexpress.com/cat/hdtv-and-video?N=l2-579
+        refrigerator:
+        - https://www.electronicexpress.com/cat/refrigerators?N=l2-516
+        dishwasher:
+        - https://www.electronicexpress.com/cat/dishwashers?N=l1-51%2B%2Bl2-607
+        washing_machine:
+        - https://www.electronicexpress.com/cat/front-load-washers?N=l2-515%2B%2Bl3-2591
+        - https://www.electronicexpress.com/cat/top-load-washers?N=l2-515%2B%2Bl3-2062
+        air_conditioner:
+        - https://www.electronicexpress.com/cat/air-conditioners?N=l2-543
+    abcwarehouse:
+      enabled: true
+      status: product_evidence_needs_full_validation
+      products:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.abcwarehouse.com/lg-oled65c6pua
+      - category: refrigerator
+        brand: Whirlpool
+        model: WRS325SDHZ
+        url: https://www.abcwarehouse.com/whirlpool-wrs325sdhz-255-cu-ft-side-by-side-ref
+      - category: dishwasher
+        brand: GE
+        model: GDT650SYVFS
+        url: https://www.abcwarehouse.com/general-electric-gdt650syvfs
+      - category: washing_machine
+        brand: LG
+        model: WM4000HBA
+        url: https://www.abcwarehouse.com/lg-wm4000hba
+      category_urls:
+        television:
+        - https://www.abcwarehouse.com/oled
+        - https://www.abcwarehouse.com/4k-uhd
+        refrigerator:
+        - https://www.abcwarehouse.com/side-by-side
+        - https://www.abcwarehouse.com/french-door-bottom-freezer-refrigerators
+        dishwasher:
+        - https://www.abcwarehouse.com/built-in-dishwashers
+        washing_machine:
+        - https://www.abcwarehouse.com/front-load-washers
+        - https://www.abcwarehouse.com/top-load-washers
+        air_conditioner:
+        - https://www.abcwarehouse.com/window-units
+    pcrichard:
+      enabled: true
+      status: product_evidence_needs_full_validation
+      products:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.pcrichard.com/lg-flat-panel-television-oled65c6/OLED65C6.html
+      category_urls:
+        television:
+        - https://www.pcrichard.com/oled-tvs/
+        refrigerator:
+        - https://www.pcrichard.com/side-by-side-refrigerators/
+        dishwasher:
+        - https://www.pcrichard.com/built-in-dishwashers/
+        washing_machine:
+        - https://www.pcrichard.com/front-load-washers/
+        air_conditioner:
+        - https://www.pcrichard.com/window-air-conditioners/
+    brandsmart:
+      enabled: true
+      status: product_evidence_needs_full_validation
+      products:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.brandsmartusa.com/products/tv-home-theater-tvs-by-size-shop-all-tvs-by-size-65-class-oled-evo-ai-c6-4k-smart-tv
+      category_urls:
+        television:
+        - https://www.brandsmartusa.com/collections/tv-home-theater-tvs-by-type-oled
+        refrigerator:
+        - https://www.brandsmartusa.com/collections/appliances-refrigerators-side-by-side-refrigerators
+        dishwasher:
+        - https://www.brandsmartusa.com/collections/appliances-dishwashers
+        washing_machine:
+        - https://www.brandsmartusa.com/collections/appliances-laundry-garment-care-front-load-washers?Ns=price0
+        air_conditioner:
+        - https://www.brandsmartusa.com/collections/appliances-cooling-heating-cool-only-air
+    walmart:
+      enabled: true
+      status: access_or_reliability_unresolved
+      products:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.walmart.com/ip/18196407846
+      - category: refrigerator
+        brand: Whirlpool
+        model: WRS325SDHZ
+        url: https://www.walmart.com/ip/572210013
+      - category: air_conditioner
+        brand: LG
+        model: LW8017ERSM
+        url: https://www.walmart.com/ip/55605407
+      category_urls: {}
     bestbuy:
       enabled: true
+      status: access_or_reliability_unresolved
       products:
-        - {category: television, brand: LG, model: OLED55C6PUA, url: 'https://www.bestbuy.com/product/lg-55-class-c6-oled-evo-ai-4k-smart-webos-tv-with-perfect-black-perfect-color-and-brightness-booster-2026/6673121'}
-        - {category: television, brand: LG, model: OLED65C6PUA, url: 'https://www.bestbuy.com/product/lg-65-class-c6-oled-evo-ai-4k-smart-webos-tv-with-perfect-black-perfect-color-and-brightness-booster-2026/6673112'}
-        - {category: dishwasher, brand: GE, model: GDT650SYVFS, url: 'https://www.bestbuy.com/product/ge-24-top-control-built-in-stainless-steel-tub-dishwasher-with-3rd-rack-sanitize-cycle-and-47-dba-stainless-steel/J7645SG674/sku/6549423'}
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.bestbuy.com/product/lg-65-class-c6-oled-evo-ai-4k-smart-webos-tv/6673112
+      - category: refrigerator
+        brand: Whirlpool
+        model: WRS325SDHZ
+        url: https://www.bestbuy.com/product/p/5991300
+      - category: dishwasher
+        brand: GE
+        model: GDT650SYVFS
+        url: https://www.bestbuy.com/product/ge-24-top-control-built-in-stainless-steel-tub-dishwasher-with-3rd-rack-sanitize-cycle-and-47-dba-stainless-steel/J7645SG674
+      - category: washing_machine
+        brand: LG
+        model: WM4000HBA
+        url: https://www.bestbuy.com/product/p/6419620
+      - category: air_conditioner
+        brand: LG
+        model: LW8017ERSM
+        url: https://www.bestbuy.com/product/lg-8000-btu-smart-window-air-conditioner-white/J7G565LSY8
       category_urls: {}
     homedepot:
       enabled: true
+      status: access_or_reliability_unresolved
       products:
-        - {category: television, brand: LG, model: OLED55C6PUA, url: 'https://www.homedepot.com/p/341947263'}
-        - {category: dishwasher, brand: GE, model: GDT650SYVFS, url: 'https://www.homedepot.com/p/325917499'}
-        - {category: dishwasher, brand: GE, model: GDT650SMVES, url: 'https://www.homedepot.com/p/325917515'}
-      category_urls:
-        television: ['https://www.homedepot.com/b/Electronics-TV-Home-Theater/LG-Electronics/N-5yc1vZc64jZ21j']
-        dishwasher: ['https://www.homedepot.com/b/Appliances-Dishwashers-Built-In-Dishwashers/GE/N-5yc1vZc3njZlo']
-    abt:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.homedepot.com/p/341947388
+      - category: refrigerator
+        brand: Whirlpool
+        model: WRS325SDHZ
+        url: https://www.homedepot.com/p/302785353
+      - category: dishwasher
+        brand: GE
+        model: GDT650SYVFS
+        url: https://www.homedepot.com/p/325917499
+      - category: washing_machine
+        brand: LG
+        model: WM4000HBA
+        url: https://www.homedepot.com/p/312440061
+      - category: air_conditioner
+        brand: GE
+        model: AHTK08AA
+        url: https://www.homedepot.com/p/315272966
+      category_urls: {}
+    lowes:
       enabled: true
+      status: access_or_reliability_unresolved
       products:
-        - {category: television, brand: LG, model: OLED55C6PUA, url: 'https://www.abt.com/LG-OLED-evo-AI-C6-4K-55-Inch-Smart-TV-OLED55C6PUA/p/240656.html'}
-        - {category: television, brand: LG, model: OLED65C6PUA, url: 'https://www.abt.com/LG-OLED-evo-AI-C6-4K-65-Inch-Smart-TV-OLED65C6PUA/p/240655.html'}
-        - {category: dishwasher, brand: GE, model: GDT650SYVFS, url: 'https://www.abt.com/GE-24-Inch-Top-Control-Dishwasher-With-Sanitize-Cycle-In-Fingerprint-Resistant-Stainless-Steel-GDT650SYVFS/p/196627.html'}
-      category_urls:
-        television: ['https://www.abt.com/OLED-TVs/c/2282.html']
-        dishwasher: []
+      - category: refrigerator
+        brand: Whirlpool
+        model: WRS325SDHZ
+        url: https://www.lowes.com/pd/Whirlpool-24-5-cu-ft-Side-by-Side-Refrigerator-with-Ice-Maker-Water-and-Ice-Dispenser-Fingerprint-Resistant-Stainless-Steel/1000308681
+      - category: washing_machine
+        brand: LG
+        model: WM4000HBA
+        url: https://www.lowes.com/pd/LG-High-Efficiency-Stackable-Front-Load-Washer-with-Steam-Cycle-White-ENERGY-STAR/5000140757
+      - category: air_conditioner
+        brand: LG
+        model: LW8017ERSM
+        url: https://www.lowes.com/pd/LG-Electronics-Medium-Room-Window-Air-Conditioner-Remote-Included-115-Volt-8000-BTU/5001459937
+      category_urls: {}
+    nfm:
+      enabled: true
+      status: access_or_reliability_unresolved
+      products:
+      - category: television
+        brand: LG
+        model: OLED65C6PUA
+        url: https://www.nfm.com/lg-65-class-c6-series-oled-evo-ai-4k-ultra-hd-in-black---smart-tv-70122189/70122189.html
+      category_urls: {}
 loader:
   max_age_hours: 48

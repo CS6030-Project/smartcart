@@ -101,11 +101,7 @@ resource "google_cloud_run_v2_job" "collector" {
           name  = "DISCOVERY_MODE"
           value = var.discovery_mode
         }
-        env {
-          name  = "RETAILERS"
-          value = var.retailers
-        }
-        resources { limits = { cpu = "1", memory = "512Mi" } }
+        resources { limits = { cpu = "2", memory = "4Gi" } }
       }
     }
   }

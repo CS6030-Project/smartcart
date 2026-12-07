@@ -98,6 +98,9 @@ jobs:
         run: |
           IMAGE="$REGION-docker.pkg.dev/$PROJECT/smartcart/$WORKER"
           docker build -f "data/ingestion/Dockerfile.$WORKER" -t "$IMAGE:$TAG" data/ingestion
+          if [[ "$WORKER" == collector ]]; then
+            docker run --rm --init --shm-size=512m --network none --entrypoint python "$IMAGE:$TAG" -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); page=b.new_page(); page.set_content('<h1>SmartCart</h1>'); assert page.locator('h1').inner_text()=='SmartCart'; b.close(); p.stop()"
+          fi
           docker push "$IMAGE:$TAG"
           docker tag "$IMAGE:$TAG" "$IMAGE:bootstrap"
           docker push "$IMAGE:bootstrap"

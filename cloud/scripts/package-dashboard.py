@@ -10,7 +10,7 @@ from pathlib import Path
 from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=ROOT/'frontend/dashboard'
-STATIC=['index.html','site.css','app.js','client.js','model.js','staticwebapp.config.json','ops/index.html','ops/ops.js']
+STATIC=['index.html','site.css','app.js','client.js','model.js','server.mjs','ops/index.html','ops/ops.js']
 SHARED=['config.js','shared.js','smartcart.png','interface/dashboard.css','interface/comparison.css','managers/GuestClient.js','managers/ComparisonView.js']
 
 def build(extension,output):

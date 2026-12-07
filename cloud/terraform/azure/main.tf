@@ -10,19 +10,23 @@ terraform {
 
 provider "azurerm" {
   features {}
-  subscription_id = var.subscription_id
-  # Register Microsoft.Web once as the subscription owner before apply.
+  subscription_id                 = var.subscription_id
   resource_provider_registrations = "none"
 }
 
 variable "subscription_id" {
   type        = string
-  description = "Azure subscription ID selected explicitly by the operator."
+  description = "Existing Azure for Students subscription ID."
 }
 
 variable "location" {
   type    = string
-  default = "East US 2"
+  default = "North Central US"
+}
+
+variable "app_name" {
+  type    = string
+  default = "smartcart-cs6030-dashboard"
 }
 
 resource "azurerm_resource_group" "smartcart" {
@@ -31,17 +35,48 @@ resource "azurerm_resource_group" "smartcart" {
   tags     = { project = "smartcart", course = "CS6030" }
 }
 
-resource "azurerm_static_web_app" "dashboard" {
-  name                = "smartcart-dashboard"
+resource "azurerm_service_plan" "dashboard" {
+  name                = "smartcart-dashboard-plan"
   resource_group_name = azurerm_resource_group.smartcart.name
   location            = azurerm_resource_group.smartcart.location
-  sku_tier            = "Free"
-  sku_size            = "Free"
+  os_type             = "Linux"
+  sku_name            = "F1"
   tags                = { project = "smartcart", course = "CS6030" }
 }
 
+resource "azurerm_linux_web_app" "dashboard" {
+  name                                           = var.app_name
+  resource_group_name                            = azurerm_resource_group.smartcart.name
+  location                                       = azurerm_resource_group.smartcart.location
+  service_plan_id                                = azurerm_service_plan.dashboard.id
+  https_only                                     = true
+  ftp_publish_basic_authentication_enabled       = false
+  webdeploy_publish_basic_authentication_enabled = true
+  tags                                           = { project = "smartcart", course = "CS6030" }
+
+  site_config {
+    always_on           = false
+    ftps_state          = "Disabled"
+    minimum_tls_version = "1.2"
+    app_command_line    = "node /home/site/wwwroot/server.mjs"
+    application_stack {
+      node_version = "22-lts"
+    }
+  }
+
+  app_settings = {
+    SCM_DO_BUILD_DURING_DEPLOYMENT = "false"
+    WEBSITE_WEBDEPLOY_USE_SCM      = "true"
+  }
+
+  # Runtime OAuth credentials are set by the operator outside Terraform/Git.
+  lifecycle {
+    ignore_changes = [app_settings]
+  }
+}
+
 output "dashboard_origin" {
-  value = "https://${azurerm_static_web_app.dashboard.default_host_name}"
+  value = "https://${azurerm_linux_web_app.dashboard.default_hostname}"
 }
 
 output "resource_group" {
@@ -49,5 +84,5 @@ output "resource_group" {
 }
 
 output "app_name" {
-  value = azurerm_static_web_app.dashboard.name
+  value = azurerm_linux_web_app.dashboard.name
 }

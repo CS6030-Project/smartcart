@@ -1,100 +1,97 @@
-# SmartCart Azure workspace and delivery
+# SmartCart on Azure App Service
 
-## What is deployed
+Azure for Students policy blocked every Static Web Apps region. We use Linux App Service F1 in a permitted region instead: one resource group, one shared Free plan and one web app. The exact same public website and downloadable extension are built by CI. A dependency-free Node.js process serves only known files and protects `/ops` using GitHub OAuth, a numeric GitHub user-ID allowlist, signed two-hour Secure/HttpOnly cookies and OAuth state + PKCE. It does not proxy the comparison API, keep GitHub access tokens, or store GCP credentials. Public comparisons still use Firebase guest authentication directly with the existing GCP Gateway. No new database, VM, registry or paid tier. F1 has shared CPU quotas, cold starts and no SLA.
 
-Chrome runs the installed extension locally. GCP runs the authenticated comparison API, catalog and ingestion jobs. Azure Static Web Apps serves the workspace, web comparison, technical guide and the installable Chrome ZIP. GitHub Actions builds and validates both clients; `30 · CD / Azure Website` publishes the exact main CI artifact, checks the public website and confirms anonymous access to operations is denied. There is no Chrome Web Store release and no Azure compute server or database.
+## 1. Provision from persistent Azure Cloud Shell
 
-The website defaults to **My SmartCart**. The extension's Dashboard button opens the website, with a Shift-click local-dashboard fallback. The exact authorized Azure origin can request only a list of saved products and removal of an identified bookmark; it cannot read arbitrary extension storage, Firebase credentials or perform general extension RPC. Connect is explicit for ordinary site visitors; the Dashboard button or existing connected session automatically opens the collection. Browser-only saves are separate, and refreshing Chrome saves on the site does not overwrite the original Chrome comparison. The web API uses its own Firebase guest identity. Do not expose privileged data or deployment credentials to this website.
-
-## 1. Bootstrap the Free Azure resource (one time)
-
-Use Azure Portal > Cloud Shell (Bash). Select the subscription with your student credits; don't use an unrelated subscription. Choose persistent Cloud Shell storage, or use your local terminal with Azure CLI and Terraform. Terraform state contains sensitive resource attributes: keep it private, backed up and out of Git. This small project deliberately uses local state in a persistent operator environment, separate from GCP's remote state; do not apply the same configuration from two locations. If Cloud Shell is ephemeral, stop and enable persistence or use a permanent local machine.
-
-After the Azure feature branch is pushed (before merging), clone that branch into your persistent Cloud Shell workspace:
+Keep the existing `smartcart-terraform-rg` file share. Confirm `df -h ~/clouddrive` has space (the share quota was raised to 10 GiB). If needed reconnect. Clone or update the feature branch before merging. Do not place state, plans or credentials in Git; make a private backup of Terraform state. Azure state is local in this persistent operator workspace, not the GCP remote backend. Never apply this configuration from multiple state locations.
 
 ```bash
-cd "$HOME"
+az account set --subscription 'Azure for Students'
+cd ~/clouddrive
+# If not already cloned:
 git clone --branch feature/azure-dashboard https://github.com/CS6030-Project/smartcart.git smartcart-azure
 cd smartcart-azure
-az account list -o table
-az account show --query '{name:name,id:id,state:state}' -o table
-# If necessary: az account set --subscription '<your chosen subscription ID>'
+git pull --ff-only
 export TF_VAR_subscription_id="$(az account show --query id -o tsv)"
+export TF_VAR_location='North Central US'
 az provider register --namespace Microsoft.Web --wait
-terraform version
 terraform -chdir=cloud/terraform/azure init
 terraform -chdir=cloud/terraform/azure fmt -check
 terraform -chdir=cloud/terraform/azure validate
 terraform -chdir=cloud/terraform/azure plan -out=azure.tfplan
-# Review: new resource group + Free Static Web App only, no deletes.
+# Review 3 adds, no deletes or changes, sku F1 only. Stop if conflicting existing resources or quota errors.
 terraform -chdir=cloud/terraform/azure apply azure.tfplan
-terraform -chdir=cloud/terraform/azure output -raw dashboard_origin; echo
+APP=$(terraform -chdir=cloud/terraform/azure output -raw app_name)
+ORIGIN=$(terraform -chdir=cloud/terraform/azure output -raw dashboard_origin)
+echo "$APP $ORIGIN"
 ```
 
-If an existing `smartcart-rg` or `smartcart-dashboard` exists, stop and inspect/import rather than create a duplicate or delete it. Region defaults to East US 2; if unavailable, use a supported region with `TF_VAR_location`. The Free SKU should not consume hosting credits for normal project use within its quotas; persistent Cloud Shell storage may incur a small charge. No Standard tier, container, custom domain, Functions or extra database. Save a private backup of `cloud/terraform/azure/terraform.tfstate` and the generated provider lock file. Copy the lock file to the feature branch if feasible; never copy state or plans into Git.
+If the name is already taken, choose a unique `TF_VAR_app_name` and replan before apply. If F1 has no quota in North Central US, inspect the error and try another subscription-allowed F1 region only if no incompatible resources have been created; do not upgrade to a paid SKU automatically. Save the exact app name, region and state. Runtime app settings are deliberately operator-managed outside Terraform (`ignore_changes = [app_settings]`); never write OAuth secrets into `.tfvars` or Git.
 
-## 2. Configure GitHub
+## 2. Configure team GitHub OAuth
+
+On your own GitHub account: Settings > Developer settings > OAuth Apps > New OAuth App (https://github.com/settings/developers). Name `SmartCart Operations`, homepage exact `$ORIGIN`, authorization callback URL exact `$ORIGIN/team-auth/callback/github`. Generate a client secret. No repository or organization scopes are needed; the server checks the public numeric user ID from GitHub's `/user` endpoint. Determine team IDs from exact usernames, e.g. `curl -fsS https://api.github.com/users/YOUR_USERNAME | jq -r .id` (repeat for each authorized teammate). Verify usernames carefully. Use comma-separated numeric IDs. Do not paste secrets into chat or source control.
+
+```bash
+# APP and ORIGIN from Terraform output above
+read -rp 'GitHub OAuth client ID: ' OAUTH_ID
+read -rsp 'GitHub OAuth client secret: ' OAUTH_SECRET; echo
+read -rp 'Comma-separated team GitHub numeric user IDs: ' ADMIN_IDS
+SESSION_SECRET=$(openssl rand -hex 32)
+az webapp config appsettings set -g smartcart-rg -n "$APP" --settings \
+  "SMARTCART_ORIGIN=$ORIGIN" "SMARTCART_GITHUB_CLIENT_ID=$OAUTH_ID" \
+  "SMARTCART_GITHUB_CLIENT_SECRET=$OAUTH_SECRET" "SMARTCART_ADMIN_IDS=$ADMIN_IDS" \
+  "SMARTCART_SESSION_SECRET=$SESSION_SECRET" -o none
+unset OAUTH_ID OAUTH_SECRET SESSION_SECRET ADMIN_IDS
+```
+
+A missing OAuth setting denies admin access but leaves the public site usable. Updating the allowlist takes effect after App Service reloads; rotating the session secret invalidates all sessions. Admin logout clears the browser cookie; signed sessions expire after two hours. The server does not retain GitHub tokens or implement central session revocation. Use a private shell, never enable shell tracing. These app settings are accessible to authorized Azure operators; they are not public browser configuration.
+
+## 3. GitHub Actions configuration
 
 Repository Settings > Secrets and variables > Actions:
 
-- Repository variable `AZURE_DASHBOARD_ORIGIN`: exactly Terraform output, `https://...azurestaticapps.net`, no trailing slash.
-- Repository variable `FIREBASE_WEB_API_KEY`: existing public Firebase web key. Keep unchanged.
-- Repository variable `CORS_ORIGINS` (or existing `dev` environment variable if that's where configured): preserve all existing exact origins and append the new Azure origin separated by a comma. Do not use wildcard. The existing extension origin is `chrome-extension://fiepfecbadhpnfoghbmhohmfbhondbae`.
-- Secret `AZURE_STATIC_WEB_APPS_API_TOKEN` in the `dev` environment or repository: Azure Portal > smartcart-dashboard > Manage deployment token. Copy directly into GitHub's secret field. Do not paste it into a chat or commit. If using CLI, use `az staticwebapp secrets list -n smartcart-dashboard -g smartcart-rg --query properties.apiKey -o tsv` only in a private shell; the output is secret.
+- Repository variable `AZURE_DASHBOARD_ORIGIN`: exact `$ORIGIN`, no trailing slash. App Service `.azurewebsites.net` hostname only.
+- Repository variable `AZURE_APP_NAME`: exact `$APP`.
+- Repository variable `FIREBASE_WEB_API_KEY`: keep existing public Firebase web key.
+- Existing `CORS_ORIGINS`: append exact `$ORIGIN` to existing origins including `chrome-extension://fiepfecbadhpnfoghbmhohmfbhondbae`; preserve all existing values. Keep `PUBLIC_API=false`.
+- Secret `AZURE_WEBAPP_PUBLISH_PROFILE` (repository or `dev` environment): Azure Portal > App Service > Download publish profile. Paste the entire XML directly into the secret. App Service uses app-scoped SCM publishing credentials for this short academic project; Terraform enables SCM basic auth but disables FTP. Do not paste the profile into chat. Rotate/revoke publishing credentials after evaluation. An Entra federated deployment identity is preferable for a long-lived production service, but not required for this minimal release.
 
-The patch makes main CI fail fast if Azure origin or Firebase public key is missing. PR builds deliberately lack production config; production package includes both, plus the existing extension public manifest key. A real browser guest can use the Firebase key; the key is not a privileged Google Cloud credential.
+## 4. Release order
 
-## 3. Local preview and tests (no local gcloud required)
+1. Local regression tests, PR CI, provision app and configure vars/secret and OAuth settings before merge. Main CI requires the Azure origin and Firebase key.
+2. Merge PR #17 after full PR CI, wait for successful full main CI.
+3. Run `20 · Ops / Infrastructure` plan, review CORS-only changes, then apply; keep Cloud Run IAM-private. If traffic remains on an old revision, run `10 · CD / Release` scope `api`, execute_ingestion false. No schema/ingestion change is required. Verify both origins using `cloud/scripts/test-gateway.py` from GCP Cloud Shell.
+4. Run `30 · CD / Azure Website` on main. It selects exact successful main CI artifacts, verifies matching extension ZIP and configuration, deploys prebuilt site plus Node host via App Service, checks public release/ZIP and verifies anonymous admin denial and server-source denial. No SWA deployment token. No separate frontend CD required for hosting the ZIP.
+5. Verify public website in a clean Chrome profile. Get extension > unzip > chrome://extensions > Load unpacked, stable ID `fiepfecbadhpnfoghbmhohmfbhondbae`, version 1.2.0. Existing profiles can extract over their installed folder and Reload. Test Walmart scan, comparison, save, Dashboard button, sync, remove, standalone comparison, sorting, pagination and product links. Test team OAuth with an allowlisted account, then an unlisted account, and sign out. Public users never need GitHub sign-in. GCP IAM remains independent for linked cloud consoles.
+
+## 5. Local test
 
 ```bash
 (cd frontend/extension && npm test)
 bash run-tests.sh
-python3 cloud/scripts/package-extension.py .local/azure-preview-extension.zip
 mkdir -p .local
+python3 cloud/scripts/package-extension.py .local/azure-preview-extension.zip
 preview=$(mktemp -d "$PWD/.local/site-preview.XXXXXX")
 python3 cloud/scripts/package-dashboard.py .local/azure-preview-extension.zip "$preview"
 cp -R frontend/dashboard/tests "$preview/tests"
 cp frontend/dashboard/package.json "$preview/package.json"
 SMARTCART_SITE="$preview" node --test "$preview"/tests/*.test.js
-python3 -m http.server 8090 --bind 127.0.0.1 --directory "$preview"
+PORT=8090 node "$preview/server.mjs"
 ```
 
-Open http://127.0.0.1:8090. This preview is intentionally unconfigured and does not demonstrate live authentication, CORS or Azure route authorization. Do not widen GCP CORS to allow this preview. Azure admin route protection requires deployed Static Web Apps; the local ops page checks for an actual Azure role and refuses otherwise. To inspect layout, use the preview; test live features on the deployed HTTPS origin.
+Preview http://127.0.0.1:8090; public config intentionally blank, admin fails closed. Server tests simulate OAuth, not actual GitHub or Azure. Do not widen GCP CORS for preview. Stop with Ctrl-C.
 
-## 4. Release ordering
+## 6. GCP monitoring
 
-1. Complete local checks, push feature branch, review PR CI. Provision Azure and set GitHub variables/secret before merging (main CI requires them).
-2. Merge after full PR CI. Confirm full main CI succeeds. If a run failed due to missing configuration, correct vars and run `01 · CI` on main.
-3. In `20 · Ops / Infrastructure`, main branch, run `plan`. Review that the intended GCP change is CORS; no destructive changes. Run `apply` only after review. Keep Cloud Run IAM-private. If traffic still points at the previous revision, run `10 · CD / Release` with scope `api`, execute_ingestion false, blank SHA; acknowledge schema confirmation only for the already-reviewed existing schema. No ingestion or schema change is required by this site. Verify both origins with the existing `cloud/scripts/test-gateway.py` from GCP Cloud Shell, or curl preflights, using the exact Azure URL and Chrome origin. Verify both authenticated comparison calls. Don't blindly retry CD failures.
-4. Run `30 · CD / Azure Website` on main. It downloads the dashboard and extension from the same successful exact-main CI run, verifies byte equality and metadata, uploads prebuilt files using the site-specific deployment token, then checks the deployed index, metadata, matching download ZIP and anonymous admin denial. This pipeline is the actual Azure deployment; GCP does not deploy the dashboard. For a separate GitHub artifact, `10 · CD / Release` scope `frontend` remains supported but is not required to host the ZIP in Azure.
-5. Open the Azure URL in a clean Chrome profile. Click Get extension, download and extract ZIP, Load unpacked. Confirm extension ID `fiepfecbadhpnfoghbmhohmfbhondbae` and version 1.2.0; when upgrading your existing profile, extract over the installed folder and Reload rather than uninstalling. Check Walmart sample scan, compare, bookmark, Dashboard button and both web + extension saves. Test web comparison without installing in a different profile, and sorting, pagination, refresh, removal and links. Check no login/API key needed for public functions. Keep the website and ZIP URL in the report.
-
-## 5. Restricted operations
-
-Azure Static Web Apps built-in GitHub authentication and route rules enforce `smartcart-admin` on `/ops` and `/ops/*`. In Azure Portal > Static Web App > Role management > Invite, select GitHub, enter the exact teammate GitHub username, role `smartcart-admin`, select the generated domain and send the invitation privately. Accept it using the invited account. Repeat for each admin. Ordinary authenticated users without that custom role must remain denied. Do not grant a blanket authenticated role. The page checks `/.auth/me` too, but actual protection is the Azure route rule. The dashboard links to authorized cloud consoles and runs a real authenticated catalog health check, reporting measured request round-trip time. It does not proxy privileged GCP metrics or allow infra mutations. GCP IAM is still required independently.
-
-## 6. GCP Monitoring
-
-The included `cloud/monitoring/dashboard.json` defines four real metrics (request rate, 5xx rate, p95 latency by revision/series, and Cloud SQL CPU). Use Google Cloud Shell as a user authorized to manage monitoring dashboards. First check for an existing dashboard:
+Check for an existing dashboard in Google Cloud Shell; if absent, create it from updated main:
 
 ```bash
 gcloud monitoring dashboards list --project=smartcart-cs6030 --filter='displayName="SmartCart Operations"'
-```
-
-If none exists, from a clone of updated main:
-
-```bash
-gcloud monitoring dashboards create --project=smartcart-cs6030 --config-from-file=cloud/monitoring/dashboard.json --validate-only
 gcloud monitoring dashboards create --project=smartcart-cs6030 --config-from-file=cloud/monitoring/dashboard.json
 ```
 
-If one already exists, inspect and update the intended dashboard rather than creating a duplicate. Charts are based on real monitoring time series; empty charts can mean no traffic in the selected window, not that all systems are healthy. Monitoring is a separate operator action, not a new backend deployment. No privileged telemetry is exposed on the public website.
+Only create if absent; charts are real request rate, errors, p95 latency and Cloud SQL CPU. Team operations shows a real authenticated catalog health probe, release information and authorized console links; it does not expose privileged telemetry or infra mutation controls. Prices are observed catalog data; do not claim universal live scraping or all-automated collection. Document actual provenance in report.
 
-## Sources and limitations
-
-- [Azure Static Web Apps configuration and roles](https://learn.microsoft.com/en-us/azure/static-web-apps/configuration)
-- [Azure deployment configuration](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration)
-- [Terraform Azure Static Web App](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/static_web_app)
-- [API contract and matching logic](api.md)
-
-The application describes the real ingestion architecture and uses actual API responses. It does not assert that every catalog listing was collected automatically, that all prices are live, or that every supported domain/product is currently available. Document actual catalog provenance and limitations accurately in the academic report. No production Azure subscription, roles, live CORS or actual Azure deploy can be verified until the operator executes these steps.
+References: [App Service Linux pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/), [GitHub OAuth flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps), [App Service GitHub Actions deployment](https://learn.microsoft.com/en-us/azure/app-service/deploy-github-actions).

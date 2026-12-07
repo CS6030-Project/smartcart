@@ -1,6 +1,9 @@
 locals {
   required_apis = toset([
     "artifactregistry.googleapis.com",
+    "apigateway.googleapis.com",
+    "servicemanagement.googleapis.com",
+    "servicecontrol.googleapis.com",
     "compute.googleapis.com",
     "run.googleapis.com",
     "sqladmin.googleapis.com",

@@ -1,11 +1,12 @@
 resource "google_cloud_run_v2_service" "api" {
-  project             = var.project_id
-  name                = "smartcart-api"
-  location            = var.region
-  ingress             = "INGRESS_TRAFFIC_ALL"
-  deletion_protection = false
+  project              = var.project_id
+  name                 = "smartcart-api"
+  location             = var.region
+  ingress              = "INGRESS_TRAFFIC_ALL"
+  deletion_protection  = false
+  invoker_iam_disabled = false
   template {
-    service_account                  = google_service_account.api.email
+    service_account                  = google_service_account.api_reader.email
     max_instance_request_concurrency = 8
     timeout                          = "30s"
     scaling {
@@ -54,7 +55,7 @@ resource "google_cloud_run_v2_service" "api" {
         for_each = var.enable_api_database ? [1] : []
         content {
           name  = "SPRING_DATASOURCE_USERNAME"
-          value = "smartcart"
+          value = "smartcart_api_reader"
         }
       }
       dynamic "env" {
@@ -63,7 +64,7 @@ resource "google_cloud_run_v2_service" "api" {
           name = "SPRING_DATASOURCE_PASSWORD"
           value_source {
             secret_key_ref {
-              secret  = google_secret_manager_secret.db_password.secret_id
+              secret  = data.google_secret_manager_secret.api_reader.secret_id
               version = "latest"
             }
           }
@@ -75,7 +76,7 @@ resource "google_cloud_run_v2_service" "api" {
     # Terraform owns service configuration. CI/CD owns the application image revision.
     ignore_changes = [template[0].containers[0].image, traffic]
   }
-  depends_on = [google_project_service.required]
+  depends_on = [google_project_service.required, google_secret_manager_secret_iam_member.api_reader_password, google_project_iam_member.api_reader_sql]
 }
 resource "google_cloud_run_v2_service_iam_member" "public" {
   count    = var.public_api ? 1 : 0

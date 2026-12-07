@@ -4,7 +4,7 @@ Chrome extension for exact cross-retailer product matching and explainable simil
 
 ```mermaid
 flowchart LR
-  EXT[Chrome extension] --> GW[API Gateway + guest JWT - planned integration]
+  EXT[Chrome extension] --> GW[API Gateway + guest JWT]
   AZ[Azure companion site] --> GW
   GW --> API[Private Cloud Run API]
   API --> DB[(Cloud SQL)]
@@ -33,6 +33,6 @@ bash run-tests.sh
 
 [Operations: migration, Cloud SQL local testing, ingestion, deployment, monitoring](docs/operations.md) · [API and matching](docs/api.md) · [Postman](docs/SmartCart.postman_collection.json).
 
-Ingestion and refined API validated locally against Cloud SQL. Full CI prepares release artifacts; manual CD promotes validated versions in the single live environment. Guest authentication, Gateway, Azure and monitoring require integration verification before public deployment. No production credentials in repository.
+Ingestion and refined API validated locally against Cloud SQL. Full CI prepares release artifacts; manual CD promotes validated versions in the single live environment. Guest authentication and Gateway infrastructure are configured in Terraform; live verification, Azure and monitoring are required before public deployment. No production credentials in repository.
 
 Team: Rishikesh — ingestion, cloud/DevOps; Aayush — backend; Diego — extension/dashboard. Shared integration, testing and report.

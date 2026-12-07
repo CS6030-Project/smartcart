@@ -116,6 +116,7 @@ api_prepare() {
   current=$(service_json)
   jq -e '.spec.template.spec.containers[0].env | any(.name=="LOGGING_STRUCTURED_FORMAT_CONSOLE" and .value=="logstash")' <<< "$current" >/dev/null || fail 'Apply Terraform logging configuration before API release.'
   jq -e '.spec.template.spec.containers[0].env | any(.name=="SPRING_PROFILES_ACTIVE" and .value=="db")' <<< "$current" >/dev/null || fail 'Apply Terraform database profile before API release.'
+  jq -e --arg sa "smartcart-api-ro@$PROJECT.iam.gserviceaccount.com" '.spec.template.spec.serviceAccountName == $sa and (.spec.template.spec.containers[0].env | any(.name=="SPRING_DATASOURCE_USERNAME" and .value=="smartcart_api_reader")) and (.spec.template.spec.containers[0].env | any(.name=="SPRING_DATASOURCE_PASSWORD" and .valueFrom.secretKeyRef.name=="smartcart-api-db-password"))' <<< "$current" >/dev/null || fail 'Apply dedicated API reader service account and credentials before release.'
   url=$(jq -er '.status.url // .uri' <<< "$current")
   # Real anonymous call checks that Cloud Run is not publicly invokable (including IAM check disabled).
   status=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/api/v1/health")

@@ -1,0 +1,57 @@
+swagger: "2.0"
+info:
+  title: SmartCart Comparison API
+  version: "1.0"
+host: "${service_host}"
+schemes: [https]
+x-google-allow: configured
+x-google-endpoints:
+  - name: "${service_host}"
+    allowCors: true
+x-google-backend:
+  address: "${backend_url}"
+  jwt_audience: "${backend_url}"
+  path_translation: APPEND_PATH_TO_ADDRESS
+  deadline: 35.0
+securityDefinitions:
+  firebase:
+    type: oauth2
+    flow: implicit
+    authorizationUrl: ""
+    x-google-issuer: "https://securetoken.google.com/${auth_project}"
+    x-google-jwks_uri: "https://www.googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+    x-google-audiences: "${auth_project}"
+    x-google-jwt-locations:
+      - header: Authorization
+        value_prefix: "Bearer "
+security:
+  - firebase: []
+paths:
+  /api/v1/compare:
+    post:
+      operationId: compareProducts
+      consumes: [application/json]
+      produces: [application/json]
+      responses:
+        "200": {description: Comparison results}
+        "400": {description: Invalid request}
+        "401": {description: Missing or invalid Firebase identity}
+        "429": {description: Too many requests}
+        "503": {description: Catalog unavailable}
+    options:
+      operationId: comparePreflight
+      security: []
+      responses:
+        "200": {description: CORS preflight handled by backend}
+  /api/v1/health:
+    get:
+      operationId: catalogHealth
+      produces: [application/json]
+      responses:
+        "200": {description: Catalog available}
+        "503": {description: Catalog unavailable}
+    options:
+      operationId: healthPreflight
+      security: []
+      responses:
+        "200": {description: CORS preflight handled by backend}

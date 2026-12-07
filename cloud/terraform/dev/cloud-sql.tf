@@ -3,7 +3,7 @@ resource "google_sql_database_instance" "postgres" {
   name                = "smartcart-pg-dev"
   region              = var.region
   database_version    = "POSTGRES_16"
-  deletion_protection = false # Development only; protect production data.
+  deletion_protection = true # Preserve the single live database.
 
   settings {
     tier              = var.db_tier

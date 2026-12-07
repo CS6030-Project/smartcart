@@ -1,77 +1,83 @@
-// popup.js
+import { Scrapper } from '../scrappers/Scrapper.js';
+import { WalmartScrapper } from '../scrappers/WalmartScrapper.js';
+import { StructuredScrapper } from '../scrappers/StructuredScrapper.js';
+import { ApiClient } from '../managers/ApiClient.js';
+import { PopupView } from '../managers/PopupView.js';
+import { GATEWAY, FIREBASE_WEB_API_KEY } from '../config.js';
+import { configOf, retailerFor, scanCacheKey, validScanCache } from '../shared.js';
 
-import { Scrapper } from "../scrappers/Scrapper.js";
-import { WalmartScrapper } from "../scrappers/WalmartScrapper.js";
-
-import { ApiClient } from "../managers/ApiClient.js";
-import { PopupView } from "../managers/PopupView.js";
-
-document.addEventListener("DOMContentLoaded", () => {
-
-    const button = document.getElementById("myButton");
-    const dashboardButton = document.getElementById("dashboardButton");
-
+document.addEventListener('DOMContentLoaded', async () => {
+    const button = document.getElementById('myButton');
+    const dashboardButton = document.getElementById('dashboardButton');
+    const connection = document.getElementById('connection');
+    const keyInput = document.getElementById('firebaseKey');
+    const settings = document.getElementById('settingsButton');
     const apiClient = new ApiClient();
-    const popupView = new PopupView();
+    const popupView = new PopupView(apiClient);
+    const scrappers = [new StructuredScrapper()];
+    const walmart = new WalmartScrapper();
+    const configured = async () => FIREBASE_WEB_API_KEY || (await chrome.storage.local.get('firebaseWebKey')).firebaseWebKey;
 
-    // Available scrappers
-    const scrappers = [
-        new WalmartScrapper()
-    ];
-
-    // Abrir dashboard
-    if (dashboardButton) {
-        dashboardButton.addEventListener("click", () => {
-            chrome.tabs.create({
-                url: chrome.runtime.getURL("../extensionDashboard/dashboard.html")
-            });
-        });
-    }
-
-    if (!button) {
-        console.error("Button not found.");
-        return;
-    }
-
-    button.addEventListener("click", async () => {
-
+    dashboardButton.addEventListener('click', () => chrome.tabs.create({url:chrome.runtime.getURL('extensionDashboard/dashboard.html')}));
+    settings.hidden = Boolean(FIREBASE_WEB_API_KEY);
+    settings.addEventListener('click', async () => {connection.hidden=!connection.hidden; if(!connection.hidden)keyInput.value=await configured()||'';});
+    connection.addEventListener('submit', async e => {
+        e.preventDefault();
         try {
-            // Get active tab
-            const [url, tabId] = await Scrapper.getUrlId();
+            const {apiKey} = configOf(GATEWAY,keyInput.value);
+            await chrome.storage.local.set({firebaseWebKey:apiKey});
+            await chrome.storage.local.remove('guest');
+            connection.hidden=true;
+            popupView.showStatus('Connection saved. Click Scan.');
+        } catch (error) {popupView.showError(error.message);}
+    });
+    if (!await configured()) connection.hidden=false;
 
-            if (!url || tabId == null) {
-                throw new Error("No valid active tab.");
-            }
-
-            // Find the appropriate scrapper
-            const scrapper = scrappers.find(
-                item => item.supportsUrl(url)
-            );
-
-            if (!scrapper) {
-                throw new Error("Unsupported website.");
-            }
-
-            // Extract product information
-            const product = await scrapper.run(url, tabId);
-
-            // Send product information to the HTML manager
-            popupView.updateProduct(product);
-
-            // Get offers from API
-            const offers = await apiClient.getOffers(
-                product.brand,
-                product.model
-            );
-
-            // Send offers to the HTML manager
-            popupView.updateOffers(offers);
-
-        } catch (error) {
-            console.error("Controller error:", error);
-
-            popupView.showError(error.message);
-            popupView.updateOffers(null);
+    // Session storage survives popup closure, but not browser restart or extension reload.
+    // Bind restored state to both the tab and the exact URL, including variant/query changes.
+    button.disabled=true;
+    try {
+        const [url,tabId]=await Scrapper.getUrlId();
+        if (url && tabId!=null && await configured()) {
+            const key=scanCacheKey(tabId);
+            const cache=(await chrome.storage.session.get(key))[key];
+            if (validScanCache(cache,url)) popupView.restore(cache,tabId);
+            else if (cache) await chrome.storage.session.remove(key);
         }
+    } catch (error) {console.warn('Could not restore previous scan:',error.message);}
+    finally {button.disabled=false;}
+
+    button.addEventListener('click', async () => {
+        if (button.disabled) return;
+        button.disabled=true; button.textContent='Scanning…';
+        popupView.reset();
+        try {
+            if (!await configured()) {connection.hidden=false;throw new Error('Enter the Firebase web API key first.');}
+            const [url,tabId] = await Scrapper.getUrlId();
+            if (!url || tabId==null) throw new Error('Open a retailer product page.');
+            await chrome.storage.session.remove(scanCacheKey(tabId)).catch(()=>{});
+            const scrapper=scrappers.find(item=>item.supportsUrl(url));
+            if (!scrapper) throw new Error('This retailer is not supported yet.');
+            popupView.showStatus('Identifying product…');
+            let product=await scrapper.run(url,tabId);
+            if (retailerFor(url)==='walmart' && !product.model && !product.gtin) {
+                // Preserve Diego's Walmart-specific passive fallback.
+                const fallback=await walmart.run(url,tabId);
+                if (fallback.brand && fallback.model) product={...product,brand:fallback.brand,model:fallback.model};
+            }
+            const [currentUrl,currentId]=await Scrapper.getUrlId();
+            if (currentId!==tabId || currentUrl!==url) throw new Error('The active page changed. Scan again.');
+            popupView.updateProduct(product);
+            popupView.showStatus('Finding offers and alternatives…');
+            const offers=await apiClient.getOffers(product);
+            const [latestUrl,latestId]=await Scrapper.getUrlId();
+            if (latestId!==tabId||latestUrl!==url) throw new Error('The active page changed. Scan again.');
+            popupView.cacheContext={tabId,url,scannedAt:new Date().toISOString()};
+            popupView.updateOffers(offers);
+            await popupView.remember();
+            popupView.showStatus('');
+        } catch (error) {
+            popupView.reset(); popupView.showError(error.message || 'Unable to scan this page.');
+        } finally {button.disabled=false;button.textContent='Scan';}
     });
 });

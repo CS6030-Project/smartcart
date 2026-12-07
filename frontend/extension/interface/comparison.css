@@ -1,0 +1,46 @@
+/* Extends Diego's existing palette and typography; popup.css and dashboard.css stay intact. */
+.comparison-muted{color:#aaa5c7;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.comparison-section{margin:12px 0;padding:12px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
+.comparison-section>summary{cursor:pointer;font-weight:700;font-size:13px;color:#c9baff;margin-bottom:10px}
+.comparison-offer{padding:12px;margin-bottom:9px;border-radius:10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);display:grid;gap:6px;overflow-wrap:anywhere}
+.comparison-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.comparison-store{display:grid;gap:3px;font-size:12px;color:#e5deff;min-width:0}
+.comparison-title{font-size:13px;color:#e5deff;line-height:1.4}
+.comparison-price{font-size:14px;font-weight:700;color:#8cf5d0;white-space:nowrap}
+.comparison-good,.feature-same,.feature-added{color:#8cf5d0}
+.comparison-bad,.feature-missing{color:#ff9eae}
+.feature-close,.feature-different{color:#ffc77d}
+.feature-unknown{color:#aaa5c7}
+.comparison-highlights{display:grid;gap:5px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px;font-size:11px;line-height:1.5}
+.comparison-highlights .comparison-good{font-size:11px}
+.comparison-button,.comparison-sort{width:100%;padding:9px;margin:5px 0;border:1px solid rgba(174,156,255,.3);border-radius:9px;background:rgba(128,97,237,.15);color:#c9baff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.comparison-sort option{background:#252039;color:#e5deff}
+.comparison-button:disabled,#myButton:disabled,#bookmarkButton:disabled,.comparison-sort:disabled{opacity:.55;cursor:default;transform:none}
+.comparison-button:hover:not(:disabled){background:rgba(128,97,237,.3)}
+.feature-details{margin-top:5px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08)}
+.feature-details summary{cursor:pointer;color:#b6a3ff;font-size:11px;font-weight:700}
+.feature-table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:7px;font-size:11px;line-height:1.4;color:#e5deff}
+.feature-table th,.feature-table td{padding:6px 3px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.08);overflow-wrap:anywhere}
+.feature-table th{color:#aaa5c7;font-size:10px}
+.comparison-offer .product-url{margin:0;color:#a995ff;text-decoration:none;font-size:11px;font-weight:700}
+#connection{margin-bottom:12px;padding:12px;border:1px solid rgba(174,156,255,.25);border-radius:12px}
+#connection input{width:100%;margin:7px 0;padding:8px;border:1px solid rgba(174,156,255,.3);background:#211c36;color:#e5deff;border-radius:8px;font:inherit;font-size:12px}
+#scan-status{margin-bottom:12px;font-size:12px;color:#c9baff;overflow-wrap:anywhere}
+#scan-status.error{color:#ff9eae}
+#settingsButton{margin-top:8px;width:100%;border:0;background:transparent;color:#aaa5c7;font:inherit;font-size:11px;cursor:pointer}
+[hidden]{display:none!important}
+/* Readability polish */
+.comparison-muted{font-size:12px;color:#c0bbd6}
+.comparison-section>summary{font-size:15px;font-weight:700}
+.comparison-store{font-size:14px}
+.comparison-store strong{font-weight:700}
+.comparison-title{font-size:14px;font-weight:700;line-height:1.45}
+.comparison-price{font-size:17px;font-weight:800}
+.comparison-row small{font-size:12px;line-height:1.45}
+.comparison-highlights,.comparison-highlights .comparison-good{font-size:12px;line-height:1.55}
+.comparison-highlights p{margin:0}
+.comparison-button,.comparison-sort{font-size:13px}
+.feature-details summary,.comparison-offer .product-url{font-size:12px}
+.feature-table{font-size:12px;line-height:1.5}
+.feature-table th{font-size:11px;font-weight:700;color:#c0bbd6}
+#scan-status{font-size:13px;line-height:1.5}

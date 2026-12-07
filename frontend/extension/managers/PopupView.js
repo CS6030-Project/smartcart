@@ -1,6 +1,16 @@
+import { renderComparison } from './ComparisonView.js';
+import { responseOK, normalizedSorts, scanCacheKey, mergeComparisonPage, refreshComparison } from '../shared.js';
+
 export class PopupView {
 
-    constructor() {
+    constructor(apiClient) {
+        this.apiClient = apiClient;
+        this.cacheContext = null;
+        this.restored = false;
+        this.generation = 0;
+        this.sorts = {exact: 'RECOMMENDED', similar: 'RECOMMENDED'};
+        this.open = {exact: true, similar: false};
+        this.busy = false;
         this.urlElement = document.getElementById("scanned-url");
         this.brandElement = document.getElementById("scanned-brand");
         this.modelElement = document.getElementById("scanned-model");
@@ -55,305 +65,102 @@ export class PopupView {
             this.bookmarkButton.textContent = "☆ Bookmark";
             this.bookmarkButton.disabled = true;
 
-            this.updateBookmarkState();
+            // Enable bookmarking only after a comparison succeeds.
         }
     }
 
+
+    reset() {
+        this.generation++;
+        this.cacheContext = null;
+        this.restored = false;
+        this.currentProduct = this.currentOffers = null;
+        this.sorts = {exact:'RECOMMENDED', similar:'RECOMMENDED'};
+        this.open = {exact:true, similar:false};
+        this.busy = false;
+        this.scannedInfoElement.style.display = 'none';
+        this.bookmarkButton.style.display = 'none';
+        this.bookmarkButton.classList.remove('saved');
+        this.showEmptyOffers('Scan a product to discover available offers.');
+        this.showStatus('');
+    }
 
     updateOffers(data) {
+        if (!responseOK(data)) throw new Error('Unexpected comparison response.');
+        this.currentOffers = data;
+        this.render();
+        this.updateBookmarkState();
+    }
 
-        this.currentOffers = data &&
-            Array.isArray(data.comparisons)
-            ? data
-            : null;
-
-        if (!this.offersElement) return;
-
-        this.offersElement.replaceChildren();
-
-        if (!this.currentOffers ||
-            this.currentOffers.comparisons.length === 0) {
-
-            this.showEmptyOffers();
-            return;
-        }
-
-        const comparisons = this.currentOffers.comparisons;
-
-        const summary = document.createElement("div");
-        summary.className = "offers-summary";
-
-        const title = document.createElement("h3");
-        title.textContent = "Available comparisons";
-
-        const source = document.createElement("p");
-        source.textContent =
-            `Source model: ${this.currentOffers.sourceModel || "N/A"}`;
-
-        summary.append(title, source);
-        this.offersElement.appendChild(summary);
-
-        // EXACT MATCHES
-
-        const exactMatches = comparisons.filter(
-            offer => offer.classification === "EXACT"
-        );
-
-        const otherMatches = comparisons.filter(
-            offer => offer.classification !== "EXACT"
-        );
-
-        if (exactMatches.length > 0) {
-
-            const exactSection = this.createSection(
-                `Exact matches (${exactMatches.length})`,
-                true
-            );
-
-            this.renderOffers(exactMatches, exactSection.content, true);
-
-            this.offersElement.appendChild(exactSection.element);
-        }
-
-        // OTHER CLASSIFICATIONS
-
-        if (otherMatches.length > 0) {
-
-            const groups = {};
-
-            otherMatches.forEach(offer => {
-
-                const classification =
-                    offer.classification || "UNKNOWN";
-
-                if (!groups[classification]) {
-                    groups[classification] = [];
-                }
-
-                groups[classification].push(offer);
-            });
-
-            Object.entries(groups).forEach(([classification, offers]) => {
-
-                const section = this.createSection(
-                    `${this.formatClassification(classification)} (${offers.length})`,
-                    false
-                );
-
-                this.renderOffers(offers, section.content, false);
-
-                this.offersElement.appendChild(section.element);
-            });
+    async remember() {
+        if (!this.cacheContext || !responseOK(this.currentOffers) || !this.currentProduct) return;
+        const {tabId,url,scannedAt}=this.cacheContext;
+        try {
+            await chrome.storage.session.set({[scanCacheKey(tabId)]:{url,scannedAt,product:this.currentProduct,data:this.currentOffers,sorts:this.sorts,open:this.open}});
+        } catch (error) {
+            // Storage limits must never block the live comparison.
+            console.warn('SmartCart could not cache scan results:',error.message);
         }
     }
 
-
-    createSection(title, open) {
-
-        const details = document.createElement("details");
-        details.open = open;
-
-        details.style.marginBottom = "12px";
-        details.style.padding = "12px";
-        details.style.borderRadius = "12px";
-        details.style.background = "rgba(255,255,255,0.045)";
-        details.style.border = "1px solid rgba(255,255,255,0.09)";
-
-        const summary = document.createElement("summary");
-        summary.textContent = title;
-        summary.style.cursor = "pointer";
-        summary.style.fontWeight = "700";
-        summary.style.fontSize = "13px";
-        summary.style.color = "#c9baff";
-        summary.style.marginBottom = "10px";
-
-        const content = document.createElement("div");
-
-        details.append(summary, content);
-
-        return {
-            element: details,
-            content: content
-        };
+    restore(cache,tabId) {
+        this.cacheContext={tabId,url:cache.url,scannedAt:cache.scannedAt};
+        this.sorts=normalizedSorts(cache.sorts);
+        this.open={exact:cache.open?.exact!==false,similar:cache.open?.similar===true};
+        this.restored=true;
+        this.updateProduct(cache.product);
+        this.updateOffers(cache.data);
+        const timestamp=new Date(cache.scannedAt);
+        this.showStatus('Previous comparison restored'+(Number.isFinite(timestamp.getTime())?' · '+timestamp.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Click Scan to refresh.');
     }
 
-    renderOffers(offers, container, limitExact) {
+    render() {
+        renderComparison(this.offersElement, this.currentOffers, {
+            open:this.open, sorts:this.sorts, busy:this.busy, snapshot:this.restored,
+            onOpen:()=>{if (!this.busy) this.remember();},
+            onPage:(group,replace,sort)=>this.loadPage(group,replace,sort)
+        });
+    }
 
-        const initialLimit = 5;
-
-        const visibleOffers = limitExact
-            ? offers.slice(0, initialLimit)
-            : offers;
-
-        const hiddenOffers = limitExact
-            ? offers.slice(initialLimit)
-            : [];
-
-        const renderList = (list, target) => {
-
-            list.forEach(offer => {
-
-                const card = document.createElement("div");
-
-                card.style.padding = "12px";
-                card.style.marginBottom = "9px";
-                card.style.borderRadius = "10px";
-                card.style.background = "rgba(255,255,255,0.055)";
-                card.style.border = "1px solid rgba(255,255,255,0.07)";
-
-                const retailer = document.createElement("strong");
-                retailer.textContent = this.formatRetailer(offer.retailer);
-                retailer.style.display = "block";
-                retailer.style.color = "#e5deff";
-                retailer.style.fontSize = "12px";
-
-                const model = document.createElement("p");
-                model.textContent = offer.candidateModel || "N/A";
-                model.style.color = "#aaa5c7";
-                model.style.fontSize = "11px";
-                model.style.marginTop = "5px";
-
-                const price = document.createElement("strong");
-                price.textContent = this.formatPrice(
-                    offer.price,
-                    offer.currency
-                );
-                price.style.display = "block";
-                price.style.color = "#8cf5d0";
-                price.style.marginTop = "7px";
-                price.style.fontSize = "13px";
-
-                card.append(retailer, model, price);
-
-                if (offer.url) {
-
-                    const link = document.createElement("a");
-
-                    link.href = offer.url;
-                    link.target = "_blank";
-                    link.rel = "noopener noreferrer";
-                    link.textContent = "View product ↗";
-
-                    link.style.display = "inline-block";
-                    link.style.marginTop = "8px";
-                    link.style.color = "#a995ff";
-                    link.style.fontSize = "11px";
-                    link.style.textDecoration = "none";
-
-                    card.appendChild(link);
-                }
-
-                if (
-                    (offer.reasons && offer.reasons.length > 0) ||
-                    (offer.evidence && Object.keys(offer.evidence).length > 0)
-                ) {
-
-                    const extra = document.createElement("details");
-                    extra.style.marginTop = "9px";
-
-                    const extraSummary = document.createElement("summary");
-                    extraSummary.textContent = "View details";
-                    extraSummary.style.cursor = "pointer";
-                    extraSummary.style.color = "#b6a3ff";
-                    extraSummary.style.fontSize = "11px";
-
-                    extra.appendChild(extraSummary);
-
-                    if (offer.reasons && offer.reasons.length > 0) {
-
-                        const reasonsTitle = document.createElement("p");
-                        reasonsTitle.textContent = "Reasons";
-                        reasonsTitle.style.fontWeight = "700";
-                        reasonsTitle.style.marginTop = "8px";
-                        reasonsTitle.style.fontSize = "11px";
-
-                        const reasonsList = document.createElement("ul");
-
-                        offer.reasons.forEach(reason => {
-
-                            const item = document.createElement("li");
-                            item.textContent = reason;
-                            item.style.marginLeft = "15px";
-                            item.style.fontSize = "11px";
-                            item.style.color = "#aaa5c7";
-
-                            reasonsList.appendChild(item);
-                        });
-
-                        extra.append(reasonsTitle, reasonsList);
-                    }
-
-                    if (offer.evidence && Object.keys(offer.evidence).length > 0) {
-
-                        const evidenceTitle = document.createElement("p");
-                        evidenceTitle.textContent = "Evidence";
-                        evidenceTitle.style.fontWeight = "700";
-                        evidenceTitle.style.marginTop = "8px";
-                        evidenceTitle.style.fontSize = "11px";
-
-                        const evidenceText = document.createElement("pre");
-                        evidenceText.textContent =
-                            JSON.stringify(offer.evidence, null, 2);
-
-                        evidenceText.style.whiteSpace = "pre-wrap";
-                        evidenceText.style.overflowWrap = "anywhere";
-                        evidenceText.style.fontSize = "10px";
-                        evidenceText.style.color = "#aaa5c7";
-
-                        extra.append(evidenceTitle, evidenceText);
-                    }
-
-                    card.appendChild(extra);
-                }
-
-                target.appendChild(card);
-            });
-        };
-
-        renderList(visibleOffers, container);
-
-        if (hiddenOffers.length > 0) {
-
-            const hiddenContainer = document.createElement("div");
-            hiddenContainer.style.display = "none";
-
-            renderList(hiddenOffers, hiddenContainer);
-
-            const button = document.createElement("button");
-
-            let expanded = false;
-
-            button.textContent = `View ${hiddenOffers.length} more`;
-
-            button.style.width = "100%";
-            button.style.padding = "10px";
-            button.style.marginTop = "4px";
-            button.style.borderRadius = "9px";
-            button.style.border = "1px solid rgba(174,156,255,0.3)";
-            button.style.background = "rgba(128,97,237,0.15)";
-            button.style.color = "#c9baff";
-            button.style.fontWeight = "700";
-            button.style.cursor = "pointer";
-
-            button.addEventListener("click", () => {
-
-                expanded = !expanded;
-
-                hiddenContainer.style.display =
-                    expanded ? "block" : "none";
-
-                button.textContent = expanded
-                    ? "View less"
-                    : `View ${hiddenOffers.length} more`;
-            });
-
-            container.append(hiddenContainer, button);
+    async loadPage(group, replace, sort) {
+        if (this.busy || !this.currentOffers || !this.currentProduct) return;
+        const generation = this.generation;
+        const key = group === 'exact' ? 'exactMatches' : 'similarProducts';
+        const offset = replace ? 0 : this.currentOffers[key].nextOffset;
+        if (offset == null) return;
+        const oldSort = this.sorts[group];
+        if (sort) this.sorts[group] = sort;
+        this.busy = true; this.render(); this.showStatus('');
+        try {
+            if (this.restored) {
+                // A saved page price is not a current observation. Requery using catalog identity.
+                const {price,currency,availability,...request}=this.currentProduct;
+                const counts={exact:this.currentOffers.exactMatches.items.length,similar:this.currentOffers.similarProducts.items.length};
+                counts[group]=replace?3:counts[group]+5;
+                const data=await refreshComparison(this.apiClient,request,this.sorts,counts);
+                if (generation!==this.generation) return;
+                mergeComparisonPage(this.currentOffers,data,group,true); // validate identity before replacing both groups
+                this.currentProduct=request;
+                this.currentOffers=data;
+                this.restored=false;
+                this.cacheContext.scannedAt=new Date().toISOString();
+                this.showStatus('Comparison updated from catalog. Scan to update the page price.');
+            } else {
+                const data=await this.apiClient.getOffers(this.currentProduct,this.sorts.exact,this.sorts.similar,group,offset,replace?3:5);
+                if (generation!==this.generation) return;
+                this.currentOffers=mergeComparisonPage(this.currentOffers,data,group,replace);
+            }
+            await this.remember();
+        } catch (error) {
+            if (generation === this.generation) {this.sorts[group] = oldSort; this.showError(error.message);}
+        } finally {
+            if (generation === this.generation) {this.busy = false; this.render();}
         }
     }
 
     async bookmarkProduct() {
 
-        if (!this.currentProduct || !this.bookmarkButton) return;
+        if (!this.currentProduct || !this.currentOffers || !this.bookmarkButton || this.busy) return;
 
         this.bookmarkButton.disabled = true;
 
@@ -372,12 +179,16 @@ export class PopupView {
             if (alreadyBookmarked) {
 
                 this.bookmarkButton.textContent = "✓ Bookmarked";
+                this.bookmarkButton.classList.add("saved");
                 return;
             }
 
             const productToSave = {
                 ...this.currentProduct,
                 comparisonData: this.currentOffers,
+                comparisonSorts: {...this.sorts},
+                comparisonOpen: {...this.open},
+                comparisonAt: this.cacheContext?.scannedAt || new Date().toISOString(),
                 savedAt: new Date().toISOString()
             };
 
@@ -390,7 +201,7 @@ export class PopupView {
             this.bookmarkButton.textContent = "✓ Bookmarked";
             this.bookmarkButton.disabled = true;
 
-            console.log("Product bookmarked successfully!");
+            this.bookmarkButton.classList.add("saved");
 
         } catch (error) {
 
@@ -402,14 +213,19 @@ export class PopupView {
     }
 
 
-    showError(message) {
-
-        console.error(message);
+    showStatus(message, error = false) {
+        const status = document.getElementById('scan-status');
+        status.hidden = !message;
+        status.textContent = message;
+        status.classList.toggle('error', error);
     }
-    
+
+    showError(message) { this.showStatus(message, true); }
+
     async updateBookmarkState() {
 
-        if (!this.bookmarkButton || !this.currentProduct) return;
+        if (!this.bookmarkButton || !this.currentProduct || !this.currentOffers) return;
+        const product = this.currentProduct;
 
         try {
 
@@ -417,11 +233,12 @@ export class PopupView {
                 bookmarks: []
             });
 
+            if (this.currentProduct !== product) return;
             const isBookmarked = result.bookmarks.some(saved =>
-                this.isSameProduct(saved, this.currentProduct)
+                this.isSameProduct(saved, product)
             );
 
-            this.bookmarkButton.classList.toggle("bookmarked", isBookmarked);
+            this.bookmarkButton.classList.toggle("saved", isBookmarked);
             this.bookmarkButton.textContent =
                 isBookmarked ? "✓ Bookmarked" : "☆ Bookmark";
             this.bookmarkButton.disabled = isBookmarked;
@@ -459,42 +276,5 @@ export class PopupView {
         if (a.url && b.url) return a.url === b.url;
 
         return a.brand === b.brand && a.model === b.model;
-    }
-
-    formatRetailer(retailer) {
-
-        if (!retailer) return "Unknown retailer";
-
-        return retailer.charAt(0).toUpperCase() + retailer.slice(1);
-    }
-
-    formatClassification(classification) {
-
-        const labels = {
-            EXACT: "Exact matches",
-            INSUFFICIENT_EVIDENCE: "Insufficient evidence",
-            SIMILAR: "Similar matches",
-            DIFFERENT: "Different products",
-            UNKNOWN: "Other matches"
-        };
-
-        return labels[classification] || classification || "Unknown";
-    }
-
-    formatPrice(price, currency) {
-
-        if (price == null) return "N/A";
-
-        try {
-
-            return new Intl.NumberFormat("en-US", {
-                style: "currency",
-                currency: currency || "USD"
-            }).format(price);
-
-        } catch {
-
-            return `${price} ${currency || ""}`.trim();
-        }
     }
 }

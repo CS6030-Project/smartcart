@@ -29,24 +29,6 @@ export class WalmartScrapper extends Scrapper {
                 target: { tabId },
 
                 func: async () => {
-                    const sleep = ms =>
-                        new Promise(resolve => setTimeout(resolve, ms));
-
-                    // WAIT FOR AN ELEMENT
-                    async function waitForElement(selector, timeout = 1000) {
-                        const start = Date.now();
-
-                        while (Date.now() - start < timeout) {
-                            const element = document.querySelector(selector);
-
-                            if (element) return element;
-
-                            await sleep(100);
-                        }
-
-                        return null;
-                    }
-
                     // CLEAN VALUES
                     function cleanValue(value) {
                         if (value == null) return null;
@@ -224,7 +206,7 @@ export class WalmartScrapper extends Scrapper {
                                 }
                             }
 
-                            searchSpecifications(data);
+                            searchSpecifications(product);
 
                             return { brand, model };
 
@@ -269,100 +251,13 @@ export class WalmartScrapper extends Scrapper {
                         return { brand, model };
                     }
 
-                    // MAIN EXTRACTION
-                    let openedTrigger = null;
-
-                    try {
-                        // Get all available chevrons.
-                        const chevrons = Array.from(
-                            document.querySelectorAll(
-                                "i.ld.ld-ChevronDown.pa0"
-                            )
-                        );
-
-                        let specificationsButton = null;
-
-                        // Try each chevron.
-                        for (const chevron of chevrons) {
-                            const trigger =
-                                chevron.closest(
-                                    "button, [role='button'], a"
-                                ) || chevron;
-
-                            trigger.click();
-
-                            openedTrigger = trigger;
-
-                            specificationsButton = await waitForElement(
-                                ".ld_CJ.ld_CP.pl0.underline.ph3",
-                                1000
-                            );
-
-                            if (specificationsButton) {
-                                break;
-                            }
-
-                            // Close unsuccessful chevron.
-                            trigger.click();
-
-                            openedTrigger = null;
-                        }
-
-                        // No supported specifications section found.
-                        if (!specificationsButton) {
-                            return {
-                                ok: true,
-                                brand: "Walmart Specific page not supported",
-                                model: "Walmart Specific page not supported"
-                            };
-                        }
-
-                        // Open detailed specifications.
-                        specificationsButton.click();
-
-                        await sleep(200);
-
-                        // Extract product information.
-                        const rows = extractFromRows();
-                        const embedded = extractFromNextData();
-                        const pageText = extractFromPageText();
-
-                        const brand =
-                            rows.brand ||
-                            embedded.brand ||
-                            pageText.brand ||
-                            null;
-
-                        const model =
-                            rows.model ||
-                            embedded.model ||
-                            pageText.model ||
-                            null;
-
-                        // Click button after brand extraction.
-                        if (brand) {
-                            const button = await waitForElement(
-                                ".ld_A7.ld_A9.ld_BB",
-                                500
-                            );
-
-                            if (button) {
-                                button.click();
-                            }
-                        }
-
-                        return {
-                            ok: true,
-                            brand,
-                            model
-                        };
-
-                    } finally {
-                        // Close the chevron we opened.
-                        if (openedTrigger) {
-                            openedTrigger.click();
-                        }
-                    }
+                    // Passive fallback: use explicit labelled evidence without opening or clicking the page.
+                    if (!/^\/ip\//i.test(location.pathname)) return {ok:false,error:'Open an individual Walmart product page.'};
+                    const candidates = [extractFromNextData(), extractFromRows(), extractFromPageText()];
+                    const complete = candidates.filter(p=>p.brand && p.model);
+                    const identities = new Set(complete.map(p=>`${p.brand.toLowerCase()}|${p.model.toLowerCase()}`));
+                    const match = identities.size === 1 ? complete[0] : null;
+                    return {ok:true,brand:match?.brand || null,model:match?.model || null};
                 }
             });
 

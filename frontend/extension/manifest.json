@@ -1,20 +1,25 @@
 {
-	"name": "SmartCart",
-	"description": "SLOGAN",
-	"version": "1.0",
-	"manifest_version": 3,
-	"action": {
-		"default_popup": "popup/popup.html",
-		"default_icon": "smartcart.png"
-	},
-	"host_permissions": [
-		"https://www.walmart.com/*",
-		"http://127.0.0.1:5000/*",
-		"https://smartcart-api-507566008088.us-central1.run.app/*"
-	],"permissions": [
-		"activeTab",
-		"tabs",
-		"scripting",
-		"storage"
-	]
+    "name": "SmartCart",
+    "description": "Scan, compare and save products across retailers.",
+    "version": "1.1.0",
+    "manifest_version": 3,
+    "action": {
+        "default_popup": "popup/popup.html",
+        "default_icon": "smartcart.png"
+    },
+    "host_permissions": [
+        "https://smartcart-gateway-6h67p2c8.uc.gateway.dev/*",
+        "https://identitytoolkit.googleapis.com/*",
+        "https://securetoken.googleapis.com/*"
+    ],
+    "permissions": [
+        "activeTab",
+        "scripting",
+        "storage"
+    ],
+    "background": {
+        "service_worker": "worker.js",
+        "type": "module"
+    },
+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtndM921GQTCRyOrTIf57itl6reQ8oHB+o7U7nsm+ASQI6Bdd+MYDba07/Aiiplt+HFieaNmBebZi8dKPjWRv9N2LwqFALMAMOavBOqdOAs+Vpl2v9Gx2bb0IB7Sxzqf5PhWgYwsWvFMjVtT/WBsmt47PwcK0bgPS4T9aFNVfqNYzahPflf4xqL23Rd0OZ2yFIXZc2Wp6EkbiqM89Qy4SP7O14ccN8XPs968Ny0OFWKuKIRDZnDlPH2+qUl4qb6UQBahz6lvfM/PqgZX79nw0jwmy5LtY7O732MhemcLCiR4Vmv6dxFTj8JAK2vdkx2BvkgCl/GGws1rjj3WtQgB01wIDAQAB"
 }

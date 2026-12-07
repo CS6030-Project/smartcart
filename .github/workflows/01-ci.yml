@@ -127,6 +127,33 @@ jobs:
       - name: Validate
         run: terraform validate -no-color
 
+  extension:
+    name: Chrome extension tests and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test extension
+        working-directory: frontend/extension
+        run: |
+          find . -name '*.js' -not -path './node_modules/*' -exec node --check {} \;
+          npm test
+      - name: Package Chrome extension
+        env:
+          FIREBASE_WEB_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FIREBASE_WEB_API_KEY || '' }}
+        run: python3 cloud/scripts/package-extension.py /tmp/smartcart-extension.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-${{ github.sha }}-${{ github.run_attempt }}
+          path: /tmp/smartcart-extension.zip
+          if-no-files-found: error
+          retention-days: 30
+
   images:
     name: Build and smoke-test all images
     needs: [repository, backend, ingestion, terraform]
@@ -185,7 +212,7 @@ jobs:
           retention-days: 30
   gate:
     name: Full CI gate
-    needs: [repository, backend, ingestion, terraform, images]
+    needs: [repository, backend, ingestion, terraform, extension, images]
     if: always()
     runs-on: ubuntu-latest
     env:

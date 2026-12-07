@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       scope:
-        description: Component scope (frontend enabled after integration)
+        description: Component scope (frontend releases Chrome extension)
         type: choice
         options: [all, ingestion, api, frontend]
         default: all
@@ -50,10 +50,12 @@ jobs:
       - name: Verify exact main CI and immutable release manifest
         run: bash cloud/scripts/release.sh verify
       - uses: google-github-actions/auth@v3
+        if: inputs.scope != 'frontend'
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_APP_DEPLOY_SA }}
       - uses: google-github-actions/setup-gcloud@v3
+        if: inputs.scope != 'frontend'
       - name: Release collector and loader together
         if: inputs.scope == 'all' || inputs.scope == 'ingestion'
         run: bash cloud/scripts/release.sh workers
@@ -96,6 +98,27 @@ jobs:
           ID_TOKEN: ${{ steps.smoke_auth.outputs.id_token }}
           SERVICE_URL: ${{ steps.api.outputs.service_url }}
         run: bash cloud/scripts/release.sh api-promote
-      - name: Release summary
-        if: always()
-        run: echo 'Frontend deployment is not enabled yet. See individual release steps for outcomes.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retrieve exact CI extension artifact
+        if: inputs.scope == 'all' || inputs.scope == 'frontend'
+        run: |
+          sha=$(jq -er '.commit' .local/release.json)
+          run=$(jq -er '.runId' .local/release.json)
+          attempt=$(jq -er '.attempt' .local/release.json)
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "extension-$sha-$attempt" --dir .local/extension
+          unzip -tq .local/extension/smartcart-extension.zip
+          python3 - <<'PYTHON'
+          import re, zipfile
+          with zipfile.ZipFile('.local/extension/smartcart-extension.zip') as z:
+              config = z.read('config.js').decode()
+              if not re.search(r'AIza[A-Za-z0-9_-]{30,50}', config):
+                  raise SystemExit('Set FIREBASE_WEB_API_KEY repository variable and run main CI again before release.')
+          PYTHON
+          echo "Chrome extension release from validated commit $sha" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: inputs.scope == 'all' || inputs.scope == 'frontend'
+        with:
+          name: smartcart-extension-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/extension/smartcart-extension.zip
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

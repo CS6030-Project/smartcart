@@ -1,0 +1,7 @@
+# Backend image context: only the Maven module inputs, no local credentials or archives.
+**
+!backend/
+!backend/smartcart-api/
+!backend/smartcart-api/pom.xml
+!backend/smartcart-api/src/
+!backend/smartcart-api/src/**

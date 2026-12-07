@@ -100,3 +100,14 @@ variable "discovery_mode" {
     error_message = "discovery_mode must be seeds or category."
   }
 }
+
+variable "auth_project_id" {
+  description = "Firebase/Identity Platform project ID; defaults to the GCP project"
+  type        = string
+  default     = ""
+}
+variable "cors_origins" {
+  description = "Comma-separated exact Chrome extension and HTTPS dashboard origins"
+  type        = string
+  default     = ""
+}

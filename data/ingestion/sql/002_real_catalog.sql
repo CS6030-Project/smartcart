@@ -25,5 +25,4 @@ CREATE INDEX IF NOT EXISTS idx_variant_model_key ON catalog.product_variants (mo
 -- retention and display requirements still apply and may be stricter.
 CREATE OR REPLACE VIEW catalog.fresh_retailer_offers AS
 SELECT l.* FROM catalog.retailer_listings AS l
-WHERE l.source_type = 'scrape'
-  AND l.collected_at >= (now() - INTERVAL '48 hours');
+WHERE l.collected_at >= (now() - INTERVAL '48 hours');

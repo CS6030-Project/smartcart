@@ -61,7 +61,7 @@ test: test-python test-java
 
 api: db-up
 	@set -a; source .env; set +a; \
-	SPRING_PROFILES_ACTIVE=db \
+	SPRING_PROFILES_ACTIVE=db,local-test \
 	DB_URL="jdbc:postgresql://localhost:$${POSTGRES_PORT:-5432}/$$POSTGRES_DB" \
 	DB_USER="$$POSTGRES_USER" \
 	DB_PASSWORD="$$POSTGRES_PASSWORD" \

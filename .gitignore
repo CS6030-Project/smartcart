@@ -6,6 +6,7 @@
 .idea/
 .vscode/
 .venv/
+.venv-browser/
 venv/
 .local/
 __pycache__/
@@ -25,3 +26,7 @@ target/
 !.tfvars.example
 *.tfplan
 *.tfplan.*
+
+# Downloaded incremental patches and ephemeral delivery credentials
+smartcart-*.zip
+gha-creds-*.json

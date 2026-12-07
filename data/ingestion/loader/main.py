@@ -37,8 +37,10 @@ def load_batch(manifest_uri: str, *, dry_run: bool = False, allow_stale: bool = 
 
     if manifest.get('status') != 'COMPLETED' or manifest.get('schema_version') != 1:
         raise ValueError('not a supported completed batch')
-    if not manifest.get('files') or not manifest.get('run_id'):
-        raise ValueError('manifest is incomplete')
+    if manifest.get('source') != 'scrape' or manifest.get('source_type') != 'scrape':
+        raise ValueError('manifest must contain real scrape records')
+    if not manifest.get('files') or not isinstance(manifest.get('run_id'), str) or not re.fullmatch(r'[A-Za-z0-9_-]+', manifest['run_id']):
+        raise ValueError('manifest is incomplete or run_id is invalid')
     namespace = manifest.get('namespace')
     if namespace and not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,39}', namespace):
         raise ValueError('invalid manifest namespace')
@@ -156,10 +158,7 @@ def load_batch(manifest_uri: str, *, dry_run: bool = False, allow_stale: bool = 
                 for r in normalized
             ]
             cur.executemany(listing_sql, params)
-            # A successful real ingestion replaces demo records in the live catalog;
-            # no destructive cleanup takes place on failed/zero-record collection.
-            if manifest['source_type'] == 'scrape' and normalized:
-                cur.execute("DELETE FROM catalog.retailer_listings WHERE source_type='synthetic'")
+            # Keep legacy/demo rows until a separately reviewed cleanup.
         LOG.info('database committed run_id=%s accepted=%s rejected=%s',
                  manifest['run_id'], len(normalized), len(rejections))
     return report

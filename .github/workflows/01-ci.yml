@@ -1,0 +1,195 @@
+name: "01 · CI / Validate and Build"
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smartcart-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  repository:
+    name: API contract examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run repository tests
+        run: bash run-tests.sh
+
+  backend:
+    name: Java 21 API and PostgreSQL tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: smartcart_test
+          POSTGRES_USER: smartcart_test
+          POSTGRES_PASSWORD: integration-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U smartcart_test -d smartcart_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SMARTCART_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/smartcart_test
+      SMARTCART_TEST_DB_USER: smartcart_test
+      SMARTCART_TEST_DB_PASSWORD: integration-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Spring Boot application
+        run: test -f backend/smartcart-api/pom.xml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/smartcart-api/pom.xml
+      - name: Test backend
+        run: mvn -B -f backend/smartcart-api/pom.xml test
+
+  ingestion:
+    name: Verify collection and database contract
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: smartcart
+          POSTGRES_USER: smartcart
+          POSTGRES_PASSWORD: integration-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U smartcart -d smartcart"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_NAME: smartcart
+      DB_USER: smartcart
+      DB_PASSWORD: integration-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ingestion dependencies
+        run: python -m pip install -r data/ingestion/requirements.txt
+      - name: Offline extractor and pipeline unit tests
+        working-directory: data/ingestion
+        run: python -m unittest discover -s tests -v
+      - name: Offline product pages through production collector
+        working-directory: data/ingestion
+        run: |
+          python -m tests.create_offline_batch --output-dir /tmp/smartcart-ci
+          python -m loader.main --manifest-uri /tmp/smartcart-ci/manifests/ci-offline-batch.json --dry-run
+      - name: PostgreSQL migration, load and idempotent replay
+        working-directory: data/ingestion
+        run: |
+          python -m loader.main --manifest-uri /tmp/smartcart-ci/manifests/ci-offline-batch.json
+          python -m loader.main --manifest-uri /tmp/smartcart-ci/manifests/ci-offline-batch.json
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(host=os.environ['DB_HOST'], dbname=os.environ['DB_NAME'],
+                               user=os.environ['DB_USER'], password=os.environ['DB_PASSWORD']) as conn:
+              offers = conn.execute('SELECT count(*) FROM catalog.retailer_listings').fetchone()[0]
+              variants = conn.execute('SELECT count(*) FROM catalog.product_variants').fetchone()[0]
+              assert (offers, variants) == (3, 1), (offers, variants)
+              assert conn.execute('SELECT count(*), count(description) FROM catalog.api_product_offers').fetchone() == (3, 3)
+              assert conn.execute('SELECT diagnostics FROM catalog.ingestion_runs LIMIT 1').fetchone()[0]['retailers']['abt']['accepted'] == 1
+              print('PostgreSQL replay, descriptions, API view and diagnostics passed')
+          PY
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud/terraform/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+      - name: Format
+        run: terraform fmt -check -recursive
+      - name: Initialize without accessing GCP or remote state
+        run: terraform init -backend=false -input=false
+      - name: Validate
+        run: terraform validate -no-color
+
+  images:
+    name: Build and smoke-test all images
+    needs: [repository, backend, ingestion, terraform]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: smartcart
+          POSTGRES_USER: smartcart
+          POSTGRES_PASSWORD: integration-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U smartcart -d smartcart"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PUBLISH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+      REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v3
+        if: env.PUBLISH == 'true'
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_IMAGE_PUBLISH_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+        if: env.PUBLISH == 'true'
+      - name: Build or reuse images by component inputs
+        run: bash cloud/scripts/images.sh build
+      - name: Test actual container images with isolated PostgreSQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash cloud/scripts/images.sh test
+      - uses: google-github-actions/auth@v3
+        if: env.PUBLISH == 'true'
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_IMAGE_PUBLISH_SA }}
+      - name: Publish tested images and digest manifest (main only)
+        if: env.PUBLISH == 'true'
+        run: bash cloud/scripts/images.sh publish
+      - uses: actions/upload-artifact@v4
+        if: env.PUBLISH == 'true'
+        with:
+          name: release-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/release.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+  gate:
+    name: Full CI gate
+    needs: [repository, backend, ingestion, terraform, images]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Require every mandatory job to succeed
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"

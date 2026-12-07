@@ -27,7 +27,7 @@ LOG = logging.getLogger(__name__)
 
 def run(source: str, run_id: str, *, bucket_name: str | None = None,
         output_dir: str | None = None, max_records: int = 25,
-        config: dict | None = None, retailer_filter: set[str] | None = None,
+        config: dict | None = None,
         fetcher=None, namespace: str | None = None) -> str:
     if source != "scrape":
         raise ValueError("only real scraping source is supported")
@@ -39,8 +39,7 @@ def run(source: str, run_id: str, *, bucket_name: str | None = None,
     if bool(bucket_name) == bool(output_dir):
         raise ValueError("provide exactly one of bucket_name or output_dir")
     col_config = config or load_config()["collector"]
-    collector = CatalogCollector(col_config, retailer_filter=retailer_filter,
-                                 max_records=max_records, fetcher=fetcher)
+    collector = CatalogCollector(col_config, max_records=max_records, fetcher=fetcher)
     now = datetime.now(timezone.utc)
     scope = f"{namespace}/" if namespace else ""
     prefix = f"{scope}raw/{now:%Y-%m-%d}/{run_id}"
@@ -88,6 +87,7 @@ def run(source: str, run_id: str, *, bucket_name: str | None = None,
             "discovered": collector.stats.discovered,
             "namespace": namespace,
             "diagnostics": {"retailers": collector.diagnostics(),
+                            "catalog": collector.coverage(),
                             "error_examples": collector.errors[:9]},
             "files": [{"path": raw_path, "sha256": digest.hexdigest(), "records": accepted}],
         }
@@ -115,12 +115,14 @@ def run(source: str, run_id: str, *, bucket_name: str | None = None,
 
 
 def main() -> None:
-    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+    logging.basicConfig(
+        level=os.getenv("LOG_LEVEL", "INFO"),
+        format="%(asctime)s %(levelname)s [%(threadName)s] %(name)s: %(message)s",
+        datefmt="%H:%M:%S")
     p = argparse.ArgumentParser(description="SmartCart real product collection")
     p.add_argument("--config", help="YAML source configuration")
     p.add_argument("--source", choices=("scrape",))
     p.add_argument("--max-records", type=int, help="Maximum accepted products in this run")
-    p.add_argument("--retailers", help="Comma-separated enabled retailer keys")
     p.add_argument("--discovery-mode", choices=("seeds", "category"))
     p.add_argument("--run-id", default=os.getenv("RUN_ID") or f"manual-{uuid4().hex[:12]}")
     p.add_argument("--bucket", default=os.getenv("RAW_BUCKET"))
@@ -138,11 +140,9 @@ def main() -> None:
         if mode not in ("seeds", "category"):
             p.error("invalid discovery mode")
         cfg["discovery_mode"] = mode
-    filter_str = args.retailers or os.getenv("RETAILERS")
-    subset = set(x.strip() for x in filter_str.split(",") if x.strip()) if filter_str else None
     uri = run(source, args.run_id, bucket_name=args.bucket,
               output_dir=args.output_dir, max_records=int(size), config=cfg,
-              retailer_filter=subset, namespace=args.namespace)
+              namespace=args.namespace)
     print(json.dumps({"manifest_uri": uri, "source": source, "max_records": int(size)}))
 
 

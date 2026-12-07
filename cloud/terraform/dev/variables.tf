@@ -52,9 +52,9 @@ variable "source_mode" {
 }
 
 variable "max_records" {
-  description = "Max raw records per collection execution; increase from 25 to 500 without code changes"
+  description = "Maximum validated offers per collection execution"
   type        = number
-  default     = 25
+  default     = 500
   validation {
     condition     = var.max_records >= 1 && var.max_records <= 10000
     error_message = "max_records must be 1..10000."
@@ -94,15 +94,20 @@ variable "schedule_timezone" {
 variable "discovery_mode" {
   description = "seeds for selected product URLs or category for bounded category discovery"
   type        = string
-  default     = "seeds"
+  default     = "category"
   validation {
     condition     = contains(["seeds", "category"], var.discovery_mode)
     error_message = "discovery_mode must be seeds or category."
   }
 }
 
-variable "retailers" {
-  description = "Optional comma-separated list of enabled retailer adapters; empty selects config defaults"
+variable "auth_project_id" {
+  description = "Firebase/Identity Platform project ID; defaults to the GCP project"
+  type        = string
+  default     = ""
+}
+variable "cors_origins" {
+  description = "Comma-separated exact Chrome extension and HTTPS dashboard origins"
   type        = string
   default     = ""
 }

@@ -1,11 +1,14 @@
 resource "google_cloud_run_v2_service" "api" {
-  project             = var.project_id
-  name                = "smartcart-api"
-  location            = var.region
-  ingress             = "INGRESS_TRAFFIC_ALL"
-  deletion_protection = false
+  project              = var.project_id
+  name                 = "smartcart-api"
+  location             = var.region
+  ingress              = "INGRESS_TRAFFIC_ALL"
+  deletion_protection  = false
+  invoker_iam_disabled = false
   template {
-    service_account = google_service_account.api.email
+    service_account                  = google_service_account.api_reader.email
+    max_instance_request_concurrency = 8
+    timeout                          = "30s"
     scaling {
       min_instance_count = 0
       max_instance_count = var.api_max_instances
@@ -18,6 +21,29 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE"
         value = "2"
       }
+      env {
+        name  = "GOOGLE_CLOUD_PROJECT"
+        value = var.project_id
+      }
+      env {
+        name  = "LOGGING_STRUCTURED_FORMAT_CONSOLE"
+        value = "logstash"
+      }
+      env {
+        name  = "SMARTCART_AUTH_PROJECT_ID"
+        value = var.auth_project_id != "" ? var.auth_project_id : var.project_id
+      }
+      env {
+        name  = "SMARTCART_CORS_ORIGINS"
+        value = var.cors_origins
+      }
+      dynamic "env" {
+        for_each = var.enable_api_database ? [1] : []
+        content {
+          name  = "SPRING_PROFILES_ACTIVE"
+          value = "db"
+        }
+      }
       dynamic "env" {
         for_each = var.enable_api_database ? [1] : []
         content {
@@ -29,7 +55,7 @@ resource "google_cloud_run_v2_service" "api" {
         for_each = var.enable_api_database ? [1] : []
         content {
           name  = "SPRING_DATASOURCE_USERNAME"
-          value = "smartcart"
+          value = "smartcart_api_reader"
         }
       }
       dynamic "env" {
@@ -38,7 +64,7 @@ resource "google_cloud_run_v2_service" "api" {
           name = "SPRING_DATASOURCE_PASSWORD"
           value_source {
             secret_key_ref {
-              secret  = google_secret_manager_secret.db_password.secret_id
+              secret  = data.google_secret_manager_secret.api_reader.secret_id
               version = "latest"
             }
           }
@@ -48,9 +74,9 @@ resource "google_cloud_run_v2_service" "api" {
   }
   lifecycle {
     # Terraform owns service configuration. CI/CD owns the application image revision.
-    ignore_changes = [template[0].containers[0].image]
+    ignore_changes = [template[0].containers[0].image, traffic]
   }
-  depends_on = [google_project_service.required]
+  depends_on = [google_project_service.required, google_secret_manager_secret_iam_member.api_reader_password, google_project_iam_member.api_reader_sql]
 }
 resource "google_cloud_run_v2_service_iam_member" "public" {
   count    = var.public_api ? 1 : 0
@@ -94,15 +120,11 @@ resource "google_cloud_run_v2_job" "collector" {
           name  = "DISCOVERY_MODE"
           value = var.discovery_mode
         }
-        env {
-          name  = "RETAILERS"
-          value = var.retailers
-        }
-        resources { limits = { cpu = "1", memory = "512Mi" } }
+        resources { limits = { cpu = "2", memory = "4Gi" } }
       }
     }
   }
-  lifecycle { ignore_changes = [template[0].template[0].containers[0].image] }
+  lifecycle { ignore_changes = [template[0].template[0].containers[0].image, labels["smartcart-schema"]] }
   depends_on = [google_project_service.required]
 }
 resource "google_cloud_run_v2_job" "loader" {
@@ -164,6 +186,6 @@ resource "google_cloud_run_v2_job" "loader" {
       }
     }
   }
-  lifecycle { ignore_changes = [template[0].template[0].containers[0].image] }
+  lifecycle { ignore_changes = [template[0].template[0].containers[0].image, labels["smartcart-schema"]] }
   depends_on = [google_project_service.required]
 }

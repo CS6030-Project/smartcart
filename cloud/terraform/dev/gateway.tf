@@ -62,7 +62,7 @@ resource "google_api_gateway_api_config" "smartcart" {
 
   openapi_documents {
     document {
-      path     = "smartcart.yaml"
+      path = "smartcart.yaml"
       contents = base64encode(templatefile("${path.module}/gateway.openapi.yaml.tftpl", {
         backend_url  = google_cloud_run_v2_service.api.uri
         service_host = google_api_gateway_api.smartcart.managed_service

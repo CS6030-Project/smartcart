@@ -26,6 +26,8 @@ flowchart LR
 
 ## Quick start
 
+Chrome extension: see [setup, tests and release](frontend/extension/README.md).
+
 ```bash
 mvn -B -f backend/smartcart-api/pom.xml test
 bash run-tests.sh

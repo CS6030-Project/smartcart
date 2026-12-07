@@ -78,13 +78,23 @@ esac''',
     def test_verified_release(self):
         self.assertEqual(self.run_guard().returncode, 0)
 
+    def test_verified_frontend_release(self):
+        self.assertEqual(
+            self.run_guard(SCOPE="frontend").returncode, 0
+        )
+
+    def test_frontend_requires_validated_ci(self):
+        self.assertNotEqual(
+            self.run_guard(SCOPE="frontend", MOCK_NO_CI="true").returncode, 0
+        )
+
     def test_reject_unvalidated_commit_and_manifest(self):
         for kwargs in ({"MOCK_NO_CI": "true"}, {"MOCK_GIT_EXIT": "1"},
                        {"GITHUB_REF": "refs/heads/feature"},
                        {"change": lambda m: m.update(commit="d" * 40)},
                        {"change": lambda m: m["images"].update(api="untrusted:latest")},
                        {"SCOPE": "api", "EXECUTE_INGESTION": "true"},
-                       {"SCOPE": "frontend"}):
+                       {"SCOPE": "frontend", "EXECUTE_INGESTION": "true"}):
             with self.subTest(kwargs=kwargs):
                 self.assertNotEqual(self.run_guard(**kwargs).returncode, 0)
 

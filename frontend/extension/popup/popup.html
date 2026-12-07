@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../interface/popup.css">
+    <link rel="stylesheet" href="../interface/comparison.css">
     <title>Smart Cart</title>
 </head>
 <body>
@@ -16,6 +17,13 @@
             <span>▦</span> Dashboard
         </button>
     </header>
+
+    <form id="connection" hidden>
+        <label for="firebaseKey" class="comparison-muted">Firebase web API key (one-time development setup)</label>
+        <input id="firebaseKey" autocomplete="off" spellcheck="false" required placeholder="AIza…">
+        <button class="comparison-button" type="submit">Save connection</button>
+    </form>
+    <p id="scan-status" role="status" aria-live="polite" hidden></p>
 
     <div id="scanned-info" style="display: none;">
 
@@ -52,6 +60,7 @@
 
     </div>
 
+    <button type="button" id="settingsButton" hidden>Connection settings</button>
     <script type="module" src="popup.js"></script>
 
 </body>

@@ -60,8 +60,7 @@ verify() {
   done
   summary "### Release $sha — validated CI run $run (attempt $attempt)"
   summary "Scope: $SCOPE; execute ingestion: $EXECUTE_INGESTION"
-  [[ "$SCOPE" != frontend ]] || fail 'Frontend release will be enabled after integration.'
-  [[ "$EXECUTE_INGESTION" != true || "$SCOPE" != api ]] || fail 'Ingestion execution requires all or ingestion scope.'
+  [[ "$EXECUTE_INGESTION" != true || "$SCOPE" == all || "$SCOPE" == ingestion ]] || fail 'Ingestion execution requires all or ingestion scope.'
 }
 assert_idle() {
   # Require scheduler paused; this is not a lock against a human starting a job in Console.

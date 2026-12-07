@@ -18,6 +18,26 @@ resolve_digest() {
   [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "Cannot resolve rollback image $1"
   repo=${1%:*}; printf '%s@%s\n' "$repo" "$digest"
 }
+# Cloud Run can report the linux/amd64 manifest digest rather than the OCI index
+# digest recorded by CI. Accept only an exact digest or a verified child manifest
+# of the immutable requested image; never accept an unrelated digest.
+api_digest_matches() {
+  local actual=${1##*@} ref=$2 raw
+  [[ "$actual" =~ ^sha256:[0-9a-f]{64}$ && "$ref" =~ @sha256:[0-9a-f]{64}$ ]] || fail 'Invalid API image digest.'
+  [[ "$actual" != "${ref##*@}" ]] || return 0
+
+  # The release identity already has Artifact Registry reader access.
+  gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet >/dev/null || fail 'Cannot configure registry authentication for API digest verification.'
+  raw=$(docker buildx imagetools inspect --raw "$ref") || fail 'Cannot inspect immutable API image manifest.'
+  jq -e 'type == "object" and ((.manifests // []) | type == "array")' <<< "$raw" >/dev/null || fail 'Invalid API image manifest response.'
+  jq -e --arg digest "$actual" '
+    any(.manifests[]?;
+      .digest == $digest and
+      .platform.os == "linux" and .platform.architecture == "amd64" and
+      (.mediaType == "application/vnd.oci.image.manifest.v1+json" or
+       .mediaType == "application/vnd.docker.distribution.manifest.v2+json"))
+  ' <<< "$raw" >/dev/null
+}
 verify() {
   [[ "$GITHUB_REF" == refs/heads/main ]] || fail 'Dispatch from main only.'
   local sha=${RELEASE_SHA:-$GITHUB_SHA} run attempt ref prefix component
@@ -129,7 +149,8 @@ api_prepare() {
   digest=$(gcloud run revisions describe "$latest" "${run_args[@]}" --format='value(status.imageDigest)')
   summary "API previous traffic: $live; latest ready image: $digest; requested $ref"
   # Configuration updates can leave a newer template than the active revision. Only skip a fully current revision.
-  if [[ "$live" == "$latest=100" && "${digest##*@}" == "${ref##*@}" && "$(jq -r '.status.latestCreatedRevisionName' <<< "$current")" == "$latest" ]] && \
+  if [[ "$live" == "$latest=100" && "$(jq -r '.status.latestCreatedRevisionName' <<< "$current")" == "$latest" ]] && \
+     api_digest_matches "$digest" "$ref" && \
      jq -e '.spec.template.spec.containers[0].env | any(.name=="LOGGING_STRUCTURED_FORMAT_CONSOLE" and .value=="logstash")' <<< "$current" >/dev/null; then
     candidate="$url"
     printf '%s\n' "$latest" > .local/candidate-revision
@@ -145,7 +166,7 @@ api_prepare() {
     printf '%s\n' "$latest" > .local/candidate-revision
     echo false > .local/api-skipped
     digest=$(gcloud run revisions describe "$latest" "${run_args[@]}" --format='value(status.imageDigest)')
-    [[ "${digest##*@}" == "${ref##*@}" ]] || fail 'Candidate digest does not match manifest.'
+    api_digest_matches "$digest" "$ref" || fail 'Candidate digest does not match manifest or its linux/amd64 child.'
   fi
   printf 'service_url=%s\ncandidate_url=%s\n' "$url" "$candidate" >> "$GITHUB_OUTPUT"
 }

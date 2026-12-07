@@ -34,7 +34,7 @@ case "${1:-}" in
   test)
     batch=$(mktemp -d)
     chmod 777 "$batch" # isolated CI runner, non-root image writes fixture batch
-    trap 'docker rm -f smartcart-api-ci >/dev/null 2>&1 || true; rm -rf "$batch"' EXIT
+    trap 'docker rm -f smartcart-api-ci >/dev/null 2>&1 || true; sudo -n rm -rf -- "$batch"' EXIT
     docker run --rm --init --shm-size=512m --network none -e RUN_BROWSER_SMOKE=1 \
       --entrypoint python -v "$PWD/data/ingestion/tests:/app/tests:ro" \
       smartcart-collector:ci -m unittest tests.test_scraping -v

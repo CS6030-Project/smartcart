@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../interface/popup.css">
+    <title>Smart Cart</title>
+</head>
+<body>
+
+    <header class="header">
+        <h1>Smart Cart</h1>
+
+        <button type="button" id="dashboardButton" class="dashboard-btn">
+            <span>▦</span> Dashboard
+        </button>
+    </header>
+
+    <div id="scanned-info" style="display: none;">
+
+        <p id="scrapped_url_info">
+            Scanned URL:
+            <span id="scanned-url">NONE</span>
+        </p>
+
+        <p id="scrapped_product_brand">
+            Scanned Brand:
+            <span id="scanned-brand">NONE</span>
+        </p>
+
+        <p id="scrapped_product_model">
+            Scanned Model:
+            <span id="scanned-model">NONE</span>
+        </p>
+
+    </div>
+
+    <div id="offers">
+        <p>Scan a product to discover available offers.</p>
+    </div>
+
+    <div class="actions">
+
+        <button type="button" id="myButton">
+            Scan
+        </button>
+
+        <button type="button" id="bookmarkButton" style="display: none;">
+            ☆ Bookmark
+        </button>
+
+    </div>
+
+    <script type="module" src="popup.js"></script>
+
+</body>
+</html>
+

@@ -1,0 +1,342 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    width: 440px;
+    min-height: 300px;
+    padding: 26px;
+    font-family: 'DM Sans', sans-serif;
+    color: #f4f3ff;
+
+    background:
+        radial-gradient(circle at 90% 5%, #4930a6 0%, transparent 35%),
+        radial-gradient(circle at 0% 100%, #183d53 0%, transparent 40%),
+        #10101c;
+}
+
+/* HEADER */
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    white-space: nowrap;
+
+    background: linear-gradient(
+        110deg,
+        #ffffff 25%,
+        #b6a3ff 75%,
+        #8cf5d0
+    );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+h1::before {
+    content: "✦ ";
+    color: #a58aff;
+    -webkit-text-fill-color: #a58aff;
+}
+
+/* DASHBOARD BUTTON */
+
+.dashboard-btn {
+    padding: 10px 13px;
+    border: 1px solid rgba(174, 156, 255, 0.25);
+    border-radius: 10px;
+    background: rgba(128, 97, 237, 0.15);
+    color: #c8b9ff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.dashboard-btn span {
+    margin-right: 4px;
+    font-size: 15px;
+}
+
+.dashboard-btn:hover {
+    background: rgba(128, 97, 237, 0.3);
+    border-color: #a995ff;
+    transform: translateY(-2px);
+}
+
+/* SCANNED PRODUCT INFO */
+
+#scanned-info {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 17px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(14px);
+    animation: fadeIn 0.4s ease;
+}
+
+#scanned-info p {
+    font-size: 12px;
+    color: #9996b5;
+    margin-bottom: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#scanned-info p:last-child {
+    margin-bottom: 0;
+}
+
+#scanned-info span {
+    color: #e5deff;
+    font-weight: 600;
+    margin-left: 5px;
+}
+
+/* OFFERS */
+
+#offers {
+    margin-bottom: 22px;
+}
+
+.offers-summary {
+    margin-bottom: 12px;
+    padding: 12px;
+    background: rgba(128, 97, 237, 0.12);
+    border: 1px solid rgba(174, 156, 255, 0.2);
+    border-radius: 12px;
+}
+
+.offers-summary h3 {
+    font-size: 15px;
+    margin-bottom: 6px;
+    color: #e5deff;
+}
+
+.offers-summary p {
+    color: #aaa5c7;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+#offers-table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-collapse: separate;
+    border-spacing: 0 9px;
+    font-size: 12px;
+}
+
+#offers-table th {
+    color: #9691b5;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px;
+}
+
+#offers-table td {
+    background: rgba(255, 255, 255, 0.07);
+    padding: 13px 9px;
+    color: #e9e6ff;
+    font-size: 11px;
+    vertical-align: middle;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+#offers-table td:first-child {
+    border-radius: 10px 0 0 10px;
+    border-left: 1px solid rgba(255,255,255,0.06);
+}
+
+#offers-table td:last-child {
+    border-radius: 0 10px 10px 0;
+    border-right: 1px solid rgba(255,255,255,0.06);
+}
+
+#offers-table a {
+    color: #a995ff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+#offers-table a:hover {
+    color: #8cf5d0;
+}
+
+/* CLASSIFICATIONS */
+
+.classification {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.classification.exact {
+    background: rgba(140, 245, 208, 0.13);
+    color: #8cf5d0;
+}
+
+.classification.insufficient {
+    background: rgba(255, 190, 100, 0.13);
+    color: #ffc77d;
+}
+
+.classification.similar {
+    background: rgba(128, 180, 255, 0.13);
+    color: #9dc7ff;
+}
+
+.classification.different {
+    background: rgba(255, 100, 120, 0.13);
+    color: #ff9eae;
+}
+
+.classification.unknown {
+    background: rgba(255, 255, 255, 0.1);
+    color: #aaa5c7;
+}
+
+/* COMPARISON REASONS */
+
+.comparison-reasons {
+    margin-top: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.reason-card {
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.reason-card strong {
+    color: #c9baff;
+    font-size: 11px;
+}
+
+.reason-card ul {
+    margin: 8px 0 0 16px;
+    color: #aaa5c7;
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: normal;
+}
+
+/* EMPTY STATE */
+
+#offers > p {
+    text-align: center;
+    padding: 24px 15px;
+    border: 1px dashed rgba(174, 156, 255, 0.3);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.035);
+    color: #aaa5c7;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* ACTION BUTTONS */
+
+.actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+#myButton,
+#bookmarkButton {
+    flex: 1;
+    padding: 15px 8px;
+    border: none;
+    border-radius: 13px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+#myButton {
+    background: linear-gradient(110deg, #8061ed, #a17aff);
+    color: white;
+    box-shadow: 0 7px 25px rgba(128, 97, 237, 0.28);
+}
+
+#myButton::before {
+    content: "✧ ";
+    font-size: 18px;
+}
+
+#myButton:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(128, 97, 237, 0.45);
+    background: linear-gradient(110deg, #9479ff, #b08dff);
+}
+
+#bookmarkButton {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(174, 156, 255, 0.3);
+    color: #c9baff;
+}
+
+#bookmarkButton:hover {
+    background: rgba(128, 97, 237, 0.25);
+    border-color: #a995ff;
+    transform: translateY(-3px);
+}
+
+#bookmarkButton.saved {
+    background: rgba(140, 245, 208, 0.12);
+    border-color: rgba(140, 245, 208, 0.4);
+    color: #8cf5d0;
+}
+
+#myButton:active,
+#bookmarkButton:active {
+    transform: scale(0.98);
+}
+
+/* ANIMATION */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+

@@ -1,3 +1,5 @@
+import { DASHBOARD_ORIGIN } from './config.js';
+import { registerDashboardBridge } from './dashboardBridge.js';
 import { ApiClient } from './managers/GuestClient.js';
 import { scanCacheKey } from './shared.js';
 
@@ -18,3 +20,5 @@ chrome.tabs.onRemoved.addListener(tabId=>chrome.storage.session.remove(scanCache
 chrome.tabs.onUpdated.addListener((tabId,change)=>{
     if (change.status==='loading' || change.url) chrome.storage.session.remove(scanCacheKey(tabId)).catch(()=>{});
 });
+
+registerDashboardBridge(chrome.runtime,chrome.storage.local,DASHBOARD_ORIGIN);

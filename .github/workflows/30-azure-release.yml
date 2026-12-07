@@ -1,0 +1,65 @@
+name: "30 · CD / Azure Website"
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: smartcart-azure-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+      SCOPE: frontend
+      EXECUTE_INGESTION: 'false'
+      SCHEMA_CONFIRMED: 'false'
+      RELEASE_SHA: ''
+      AZURE_DASHBOARD_ORIGIN: ${{ vars.AZURE_DASHBOARD_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require successful exact main CI
+        run: bash cloud/scripts/release.sh verify
+      - name: Download and verify the exact dashboard and extension artifacts
+        run: |
+          set -euo pipefail
+          sha=$(jq -er '.commit' .local/release.json)
+          run=$(jq -er '.runId' .local/release.json)
+          attempt=$(jq -er '.attempt' .local/release.json)
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "dashboard-$sha-$attempt" --dir azure-site
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "extension-$sha-$attempt" --dir .local/extension
+          cmp azure-site/downloads/smartcart-extension.zip .local/extension/smartcart-extension.zip
+          python3 cloud/scripts/verify-dashboard.py azure-site "$sha" "$run" "$attempt"
+      - name: Deploy tested files to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          production_branch: main
+          app_location: azure-site
+          api_location: ''
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+      - name: Verify public site, release metadata, ZIP and protected operations
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 "$AZURE_DASHBOARD_ORIGIN/release.json" -o /tmp/live-release.json
+          cmp /tmp/live-release.json azure-site/release.json
+          curl --fail --silent --show-error "$AZURE_DASHBOARD_ORIGIN/downloads/smartcart-extension.zip" -o /tmp/live-extension.zip
+          cmp /tmp/live-extension.zip azure-site/downloads/smartcart-extension.zip
+          curl --fail --silent --show-error "$AZURE_DASHBOARD_ORIGIN/" -o /tmp/live-index.html
+          grep -Fq 'My SmartCart' /tmp/live-index.html
+          for path in /ops /ops/ /ops/index.html /ops/ops.js; do
+            code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$AZURE_DASHBOARD_ORIGIN$path")
+            case "$code" in 301|302|303|307|308|401|403) ;; *) echo "Admin route not protected: $path HTTP $code"; exit 1;; esac
+          done
+          printf '### Azure website deployed\n%s\n\nVerified public release, matching ZIP, and anonymous operations denial.\n' "$AZURE_DASHBOARD_ORIGIN" >> "$GITHUB_STEP_SUMMARY"

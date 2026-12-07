@@ -1,17 +1,38 @@
 # SmartCart
 
-Chrome extension for explainable product comparison across retailers.
+Chrome extension for exact cross-retailer product matching and explainable similar-product recommendations. Five categories, ten configured retailer adapters. Spring Boot 3.5/Java 21, PostgreSQL 16 + JSONB, Python/Playwright, GCP and Azure.
 
-Playwright collector → Cloud Storage → PostgreSQL loader → Spring Boot API → Chrome extension. GCP infrastructure uses Terraform; GitHub Actions runs tests and deploys images. Azure companion portal is a separate workstream.
-
-## Local ingestion
-
-Start Docker and keep your existing `.env` and PostgreSQL volume.
-
-```bash
-bash data/ingestion/scripts/start-local.sh
-SKIP_BUILD=1 bash data/ingestion/scripts/test-local.sh
-bash data/ingestion/scripts/local_ingest.sh
+```mermaid
+flowchart LR
+  EXT[Chrome extension] --> GW[API Gateway + guest JWT - planned integration]
+  AZ[Azure companion site] --> GW
+  GW --> API[Private Cloud Run API]
+  API --> DB[(Cloud SQL)]
+  WF[Workflows] --> COL[Collector job]
+  COL --> GCS[Raw GCS + manifest]
+  WF --> LOAD[Loader job]
+  GCS --> LOAD --> DB
+  GH[GitHub Actions / Terraform] -.-> API
+  GH -.-> COL
+  GH -.-> LOAD
 ```
 
-All ten adapters are configured by default. Run live collection only where the intended access and data use are permitted; source denials are logged without affecting other sources. See [ingestion](data/ingestion/README.md), [data contract](docs/data-contract.md), [cloud deployment](docs/deployment-runbook.md) and [API](docs/api.md).
+## Structure
+
+- `backend/smartcart-api`: controller, service, repository, model, dto, config, exception and tests.
+- `frontend`: extension and companion dashboard.
+- `data/ingestion`: collector, loader, common, SQL, scripts and tests.
+- `cloud`: Terraform, Docker and Workflows. `.github/workflows`: CI/CD.
+
+## Quick start
+
+```bash
+mvn -B -f backend/smartcart-api/pom.xml test
+bash run-tests.sh
+```
+
+[Operations: migration, Cloud SQL local testing, ingestion, deployment, monitoring](docs/operations.md) · [API and matching](docs/api.md) · [Postman](docs/SmartCart.postman_collection.json).
+
+Ingestion and refined API validated locally against Cloud SQL. Full CI prepares release artifacts; manual CD promotes validated versions in the single live environment. Guest authentication, Gateway, Azure and monitoring require integration verification before public deployment. No production credentials in repository.
+
+Team: Rishikesh — ingestion, cloud/DevOps; Aayush — backend; Diego — extension/dashboard. Shared integration, testing and report.

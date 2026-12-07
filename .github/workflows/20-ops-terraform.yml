@@ -1,17 +1,28 @@
-name: "20 · Ops / Terraform apply"
+name: "20 · Ops / Infrastructure"
 on:
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Infrastructure operation
+        type: choice
+        options: [plan, apply]
+        default: plan
 permissions:
   contents: read
-  id-token: write
+  actions: read
 concurrency:
-  group: smartcart-terraform-dev
+  group: smartcart-live-mutation
   cancel-in-progress: false
 jobs:
   apply:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: dev
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: cloud/terraform/dev
@@ -33,12 +44,40 @@ jobs:
       TF_VAR_schedule_timezone: ${{ vars.SCHEDULE_TIMEZONE || 'America/Detroit' }}
       TF_VAR_max_age_hours: ${{ vars.MAX_AGE_HOURS || '48' }}
       TF_VAR_enable_api_database: ${{ vars.ENABLE_API_DATABASE || 'false' }}
+      TF_VAR_auth_project_id: ${{ vars.AUTH_PROJECT_ID || vars.GCP_PROJECT_ID }}
+      TF_VAR_cors_origins: ${{ vars.CORS_ORIGINS || '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify full CI before infrastructure apply
+        if: inputs.operation == 'apply'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+          SCOPE: infrastructure
+          EXECUTE_INGESTION: 'false'
+        run: bash cloud/scripts/release.sh verify
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_TF_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Protect existing live environment
+        if: inputs.operation == 'apply'
+        run: |
+          test "$TF_VAR_public_api" = false
+          test "$TF_VAR_enable_api_database" = true
+          test "$TF_VAR_enable_runtime_jobs" = true
+      - name: Require idle ingestion before infrastructure apply
+        if: inputs.operation == 'apply'
+        working-directory: .
+        env:
+          PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+        run: bash cloud/scripts/release.sh idle
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.17.2"
@@ -47,4 +86,5 @@ jobs:
       - name: Plan from reviewed main
         run: terraform plan -input=false -no-color -out=tfplan
       - name: Apply reviewed plan
+        if: inputs.operation == 'apply'
         run: terraform apply -input=false -no-color tfplan

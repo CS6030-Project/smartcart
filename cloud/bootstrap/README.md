@@ -6,4 +6,4 @@ After bootstrap, configure GitHub Actions repository variables printed by the sc
 
 Do not rerun `init-db.sh` for rotation; it refuses when a secret version already exists. Rotation is a separate planned administrative operation.
 
-CI/CD deploys images automatically after relevant code is merged to main. Terraform apply remains manually controlled. See [deployment runbook](../../docs/deployment-runbook.md).
+For the existing environment, run `bash cloud/bootstrap/delivery-iam.sh` once to upgrade workflow-scoped federation and create the image-only publisher. Set the printed `GCP_IMAGE_PUBLISH_SA` variable. Do not rerun original bootstrap after the upgrade. Full CI prepares images; deployment and Terraform are manual. See [operations](../../docs/operations.md).

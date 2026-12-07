@@ -6,6 +6,7 @@
 .idea/
 .vscode/
 .venv/
+.venv-browser/
 venv/
 .local/
 __pycache__/

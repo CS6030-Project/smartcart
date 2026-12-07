@@ -68,5 +68,7 @@ jobs:
           PYSQL
       - name: Build isolated worker images
         run: |
-          docker build -f data/ingestion/Dockerfile.collector data/ingestion
-          docker build -f data/ingestion/Dockerfile.loader data/ingestion
+          docker build -t smartcart-collector-ci -f data/ingestion/Dockerfile.collector data/ingestion
+          docker build -t smartcart-loader-ci -f data/ingestion/Dockerfile.loader data/ingestion
+          docker run --rm --init --shm-size=512m --network none -e RUN_BROWSER_SMOKE=1 --entrypoint python \
+            -v "$PWD/data/ingestion:/app:ro" smartcart-collector-ci -m unittest discover -s tests -v

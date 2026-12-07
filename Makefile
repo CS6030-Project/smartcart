@@ -11,7 +11,7 @@ SQL_FILES := $(sort $(wildcard data/ingestion/sql/*.sql))
 help:
 	@echo "SmartCart local development commands:"
 	@echo "  make setup       Install Python dependencies and initialize PostgreSQL"
-	@echo "  make ingest      Scrape and load 3 Abt products"
+	@echo "  make ingest      Run configured catalog ingestion"
 	@echo "  make test        Run Python and Java tests"
 	@echo "  make api         Start Spring Boot with PostgreSQL"
 	@echo "  make db-up       Start PostgreSQL"
@@ -46,8 +46,9 @@ db-init: db-up
 setup: check-tools python-deps db-init
 	@echo "SmartCart setup complete."
 
-ingest: python-deps db-init
-	@PYTHON="$(CURDIR)/$(PYTHON)" bash data/ingestion/scripts/local_ingest.sh abt 3
+ingest:
+	@bash data/ingestion/scripts/start-local.sh
+	@bash data/ingestion/scripts/local_ingest.sh
 
 test-python: python-deps
 	@$(PYTHON) -m unittest discover -s data/ingestion/tests -t data/ingestion

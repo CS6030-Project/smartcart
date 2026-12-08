@@ -128,7 +128,7 @@ def check_metrics(api, qs):
         return metric, d
     def resource(rt):
         return rt, api.call(f'v3/{PARENT}/monitoredResourceDescriptors/'+urllib.parse.quote(rt,safe='/'))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         md = dict(pool.map(descriptor, metrics))
         rd = dict(pool.map(resource, resources))
     for q in qs:
@@ -151,7 +151,7 @@ def check_metrics(api, qs):
         params.update({'aggregation.'+k:v for k,v in q['aggregation'].items()})
         result=api.call(f'v3/{PARENT}/timeSeries',params=params)
         return bool(result.get('timeSeries')), q['filter']
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         outcomes=list(pool.map(probe,qs))
     empty=[f for has_data,f in outcomes if not has_data]
     say(f'  OK: {len(qs)} aggregation queries accepted; {len(empty)} had no series in last 7 days (not a failure).')

@@ -212,7 +212,7 @@
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/completed_execution_count\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/completed_execution_count\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND resource.labels.job_name=one_of(\"smartcart-collector\",\"smartcart-loader\")",
                     "aggregation": {
                       "alignmentPeriod": "300s",
                       "perSeriesAligner": "ALIGN_SUM",
@@ -251,7 +251,7 @@
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/completed_task_attempt_count\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/completed_task_attempt_count\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND resource.labels.job_name=one_of(\"smartcart-collector\",\"smartcart-loader\")",
                     "aggregation": {
                       "alignmentPeriod": "300s",
                       "perSeriesAligner": "ALIGN_SUM",
@@ -290,7 +290,7 @@
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/running_executions\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/running_executions\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND resource.labels.job_name=one_of(\"smartcart-collector\",\"smartcart-loader\")",
                     "aggregation": {
                       "alignmentPeriod": "60s",
                       "perSeriesAligner": "ALIGN_MAX",
@@ -328,7 +328,7 @@
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/billable_instance_time\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/billable_instance_time\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND resource.labels.job_name=one_of(\"smartcart-collector\",\"smartcart-loader\")",
                     "aggregation": {
                       "alignmentPeriod": "300s",
                       "perSeriesAligner": "ALIGN_SUM",
@@ -366,7 +366,7 @@
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/cpu/utilizations\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/cpu/utilizations\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND resource.labels.job_name=one_of(\"smartcart-collector\",\"smartcart-loader\")",
                     "aggregation": {
                       "alignmentPeriod": "60s",
                       "perSeriesAligner": "ALIGN_DELTA",
@@ -404,7 +404,7 @@
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/memory/utilizations\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/memory/utilizations\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND resource.labels.job_name=one_of(\"smartcart-collector\",\"smartcart-loader\")",
                     "aggregation": {
                       "alignmentPeriod": "60s",
                       "perSeriesAligner": "ALIGN_DELTA",

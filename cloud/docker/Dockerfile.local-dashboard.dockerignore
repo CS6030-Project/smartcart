@@ -1,0 +1,12 @@
+**
+!frontend/
+!frontend/**
+!cloud/
+!cloud/scripts/
+!cloud/scripts/package-extension.py
+!cloud/scripts/package-dashboard.py
+!cloud/scripts/build-local-demo.py
+!cloud/docker/
+!cloud/docker/local-dashboard.conf
+**/node_modules/
+**/.DS_Store

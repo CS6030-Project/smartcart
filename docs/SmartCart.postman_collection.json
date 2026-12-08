@@ -2,12 +2,12 @@
   "info": {
     "name": "SmartCart API \u2014 validation",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Loopback local test or configured Gateway with Firebase guest JWT. No secrets in this file."
+    "description": "Docker local demo at 127.0.0.1:3000. For hosted Gateway requests, supply a valid Firebase ID token separately. No secrets in this file."
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:8080"
+      "value": "http://127.0.0.1:3000"
     }
   ],
   "item": [

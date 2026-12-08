@@ -340,3 +340,6 @@ h1::before {
     }
 }
 
+
+/* Final readability and feedback refinements. */
+#scanned-info p{font-size:13px;color:#c0b9d5;margin-bottom:8px}#scanned-url{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:0!important}.offers-summary h3{font-size:16px;line-height:1.35}.offers-summary p{font-size:12px;line-height:1.5;color:#c4bddb}#scan-status{line-height:1.6;font-size:13px}.scanning #scan-status:not([hidden])::before{content:'';display:inline-block;width:11px;height:11px;border:2px solid #70639c;border-top-color:#d7c9ff;border-radius:50%;margin-right:7px;vertical-align:-2px;animation:sc-popup-spin .9s linear infinite}@keyframes sc-popup-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.scanning #scan-status::before{animation:none}}

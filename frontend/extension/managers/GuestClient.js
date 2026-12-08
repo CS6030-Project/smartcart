@@ -1,6 +1,6 @@
-import {GATEWAY,FIREBASE_WEB_API_KEY} from '../config.js';
+import {GATEWAY,FIREBASE_WEB_API_KEY,LOCAL_DEMO} from '../config.js';
 import {configOf,responseOK} from '../shared.js';
-async function jsonFetch(url,options={}){const response=await fetch(url,{...options,signal:AbortSignal.timeout(25000),credentials:'omit',cache:'no-store',redirect:'error'});let data;try{data=await response.json();}catch{data=null;}return {status:response.status,ok:response.ok,data};}
+async function jsonFetch(url,options={}){const response=await fetch(url,{...options,signal:AbortSignal.timeout(45000),credentials:'omit',cache:'no-store',redirect:'error'});let data;try{data=await response.json();}catch{data=null;}return {status:response.status,ok:response.ok,data};}
 const errors={400:'The product information could not be validated.',401:'Secure connection expired. Please retry.',403:'Access is not configured for this extension.',413:'Too much product information.',429:'Too many requests. Please try again shortly.',503:'Comparison service temporarily unavailable.'};
 export class ApiClient{
   constructor(storage=chrome.storage.local,transport=jsonFetch){this.storage=storage;this.transport=transport;this.pending=null;}
@@ -12,5 +12,13 @@ export class ApiClient{
     const d=r.data;if(!r.ok||!d?.idToken||!d?.refreshToken||!Number.isFinite(Number(d.expiresIn))||Number(d.expiresIn)<=0)throw Error(r.status===429?errors[429]:'Unable to establish secure session. Check Firebase configuration.');
     await this.storage.set({guest:{key:config.apiKey,idToken:d.idToken,refreshToken:d.refreshToken,expiresAt:Date.now()+Number(d.expiresIn)*1000}});return d.idToken;
   }
-  async compare(body){const config=await this.config();const send=async force=>this.transport(config.gateway+'/api/v1/compare',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+await this.token(config,force)},body:JSON.stringify(body)});let r=await send(false);if(r.status===401)r=await send(true);if(!r.ok)throw Error(errors[r.status]||'Comparison unavailable. Please retry.');if(!responseOK(r.data))throw Error('Unexpected comparison response. Please retry.');return r.data;}
+  async compare(body){
+    if(LOCAL_DEMO){
+      // The local package is built separately; never route live requests to an arbitrary URL.
+      const origin=globalThis.location?.origin==='http://localhost:3000'?'http://localhost:3000':'http://127.0.0.1:3000';
+      const r=await this.transport(origin+'/api/v1/compare',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+      if(!r.ok)throw Error(errors[r.status]||'Local comparison unavailable. Check that Docker SmartCart is running.');
+      if(!responseOK(r.data))throw Error('Unexpected local comparison response.');return r.data;
+    }
+    const config=await this.config();const send=async force=>this.transport(config.gateway+'/api/v1/compare',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+await this.token(config,force)},body:JSON.stringify(body)});let r=await send(false);if(r.status===401)r=await send(true);if(!r.ok)throw Error(errors[r.status]||'Comparison unavailable. Please retry.');if(!responseOK(r.data))throw Error('Unexpected comparison response. Please retry.');return r.data;}
 }

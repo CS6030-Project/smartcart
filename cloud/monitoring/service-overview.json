@@ -1,0 +1,479 @@
+{
+  "displayName": "SmartCart \u2014 01 \u00b7 Service Overview",
+  "mosaicLayout": {
+    "columns": 12,
+    "tiles": [
+      {
+        "xPos": 0,
+        "yPos": 0,
+        "width": 12,
+        "height": 2,
+        "widget": {
+          "title": "Production | Service overview",
+          "text": {
+            "content": "**API Gateway \u2192 private Cloud Run \u2192 Cloud SQL** \u00b7 Project `smartcart-cs6030` \u00b7 Region `us-central1`. Use Last 1 hour for release checks or Last 24 hours for traffic trends. HTTP metrics include health checks and preflight requests, not unique shoppers. Missing samples are not zero.",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 2,
+        "width": 4,
+        "height": 3,
+        "widget": {
+          "title": "Gateway traffic | requests/s",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "project=\"smartcart-cs6030\" AND metric.type=\"apigateway.googleapis.com/proxy/request_count\" AND resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND resource.labels.location=\"us-central1\"",
+                "aggregation": {
+                  "alignmentPeriod": "300s",
+                  "perSeriesAligner": "ALIGN_RATE",
+                  "crossSeriesReducer": "REDUCE_SUM"
+                }
+              }
+            },
+            "sparkChartView": {
+              "sparkChartType": "SPARK_LINE",
+              "minAlignmentPeriod": "300s"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 4,
+        "yPos": 2,
+        "width": 4,
+        "height": 3,
+        "widget": {
+          "title": "Gateway HTTP 2xx share | %",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilterRatio": {
+                "numerator": {
+                  "filter": "project=\"smartcart-cs6030\" AND metric.type=\"apigateway.googleapis.com/proxy/request_count\" AND resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND resource.labels.location=\"us-central1\" AND metric.labels.response_code_class=\"2xx\"",
+                  "aggregation": {
+                    "alignmentPeriod": "300s",
+                    "perSeriesAligner": "ALIGN_RATE",
+                    "crossSeriesReducer": "REDUCE_SUM"
+                  }
+                },
+                "denominator": {
+                  "filter": "project=\"smartcart-cs6030\" AND metric.type=\"apigateway.googleapis.com/proxy/request_count\" AND resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND resource.labels.location=\"us-central1\"",
+                  "aggregation": {
+                    "alignmentPeriod": "300s",
+                    "perSeriesAligner": "ALIGN_RATE",
+                    "crossSeriesReducer": "REDUCE_SUM"
+                  }
+                }
+              },
+              "unitOverride": "10^2.%"
+            },
+            "sparkChartView": {
+              "sparkChartType": "SPARK_LINE",
+              "minAlignmentPeriod": "300s"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 8,
+        "yPos": 2,
+        "width": 4,
+        "height": 3,
+        "widget": {
+          "title": "Cloud Run p95 latency | ms",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/request_latencies\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND resource.labels.location=\"us-central1\"",
+                "aggregation": {
+                  "alignmentPeriod": "300s",
+                  "perSeriesAligner": "ALIGN_DELTA",
+                  "crossSeriesReducer": "REDUCE_PERCENTILE_95"
+                }
+              }
+            },
+            "sparkChartView": {
+              "sparkChartType": "SPARK_LINE",
+              "minAlignmentPeriod": "300s"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 5,
+        "width": 12,
+        "height": 2,
+        "widget": {
+          "title": "01 | API Gateway",
+          "text": {
+            "content": "Client-facing requests and HTTP status classes. The 2xx share is an HTTP outcome ratio, not a measured availability SLA; it is undefined when no traffic is observed.",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 7,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Gateway request rate",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"apigateway.googleapis.com/proxy/request_count\" AND resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "All responses"
+              }
+            ],
+            "yAxis": {
+              "label": "Requests/s",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 7,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Gateway responses by status class",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"apigateway.googleapis.com/proxy/request_count\" AND resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.response_code_class"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_AREA",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "${response_code_class}"
+              }
+            ],
+            "yAxis": {
+              "label": "Requests/s",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 11,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Gateway client errors (4xx)",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"apigateway.googleapis.com/proxy/request_count\" AND resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND resource.labels.location=\"us-central1\" AND metric.labels.response_code_class=\"4xx\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "4xx"
+              }
+            ],
+            "yAxis": {
+              "label": "Requests/s",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 11,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Gateway server errors (5xx)",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"apigateway.googleapis.com/proxy/request_count\" AND resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND resource.labels.location=\"us-central1\" AND metric.labels.response_code_class=\"5xx\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "5xx"
+              }
+            ],
+            "yAxis": {
+              "label": "Requests/s",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 15,
+        "width": 12,
+        "height": 2,
+        "widget": {
+          "title": "02 | Cloud Run backend",
+          "text": {
+            "content": "Latency percentiles are estimated from native distributions across request series. Compare latency and failures with traffic and revision changes. [Cloud Run service](https://console.cloud.google.com/run/detail/us-central1/smartcart-api/metrics?project=smartcart-cs6030).",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 17,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Backend request rate",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "All responses"
+              }
+            ],
+            "yAxis": {
+              "label": "Requests/s",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 17,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Backend request latency | p50 / p95",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/request_latencies\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_DELTA",
+                      "crossSeriesReducer": "REDUCE_PERCENTILE_50"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "p50"
+              },
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/request_latencies\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_DELTA",
+                      "crossSeriesReducer": "REDUCE_PERCENTILE_95"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "p95"
+              }
+            ],
+            "yAxis": {
+              "label": "ms",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 21,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Backend HTTP 4xx / 5xx",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND resource.labels.location=\"us-central1\" AND metric.labels.response_code_class=\"4xx\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "4xx"
+              },
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND resource.labels.location=\"us-central1\" AND metric.labels.response_code_class=\"5xx\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "5xx"
+              }
+            ],
+            "yAxis": {
+              "label": "Requests/s",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 21,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Backend traffic by deployed revision",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_RATE",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "resource.label.revision_name"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "${revision_name}"
+              }
+            ],
+            "yAxis": {
+              "label": "Requests/s",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 25,
+        "width": 12,
+        "height": 5,
+        "widget": {
+          "title": "Gateway HTTP errors | request details and latency",
+          "logsPanel": {
+            "filter": "resource.type=\"apigateway.googleapis.com/Gateway\" AND resource.labels.gateway_id=\"smartcart-gateway\" AND httpRequest.status>=400",
+            "resourceNames": [
+              "projects/smartcart-cs6030"
+            ]
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 30,
+        "width": 12,
+        "height": 5,
+        "widget": {
+          "title": "Cloud Run warnings and errors",
+          "logsPanel": {
+            "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"smartcart-api\" AND severity>=WARNING",
+            "resourceNames": [
+              "projects/smartcart-cs6030"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

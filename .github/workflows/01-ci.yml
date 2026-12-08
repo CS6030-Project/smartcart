@@ -1,4 +1,4 @@
-name: "01 · CI / Validate and Build"
+name: "01 · CI — Validate and build"
 on:
   pull_request:
     branches: [main]
@@ -237,9 +237,26 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+  local-demo:
+    name: Docker local product smoke test
+    needs: [backend, ingestion, extension]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start isolated Docker demo
+        run: bash start.sh
+      - name: Verify real snapshot, API and local release
+        run: python3 cloud/scripts/smoke-local-demo.py
+      - name: Show local container logs on failure
+        if: failure()
+        run: docker compose -p smartcart-local -f compose.local.yaml logs --no-color
+      - name: Stop demo
+        if: always()
+        run: bash stop.sh
   gate:
     name: Full CI gate
-    needs: [repository, backend, ingestion, terraform, extension, images]
+    needs: [repository, backend, ingestion, terraform, extension, images, local-demo]
     if: always()
     runs-on: ubuntu-latest
     env:

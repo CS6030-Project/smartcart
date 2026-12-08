@@ -41,6 +41,13 @@ function priceText(p, snapshot) {
     if (p.priceOrigin === 'PAGE_REPORTED') return 'Price from scanned page';
     return (p.priceFresh ? 'Observed' : 'Last observed price') + (observed(p.observedAt) ? ' · ' + observed(p.observedAt) : '') + (p.priceFresh ? '' : ' · verify current price');
 }
+// A brand/model search identifies a product, not a specific retailer offer.
+export function productSummaryLines(p,snapshot=false,status='RESOLVED') {
+    const hasPrice=Number.isFinite(p.price);
+    if(!p.retailer&&!hasPrice) return [status==='RESOLVED'?'Catalog identity · retailer prices are shown below':'Product identity'];
+    if(!hasPrice) return [retailerName(p.retailer)+' · source price unavailable; see retailer offers below'];
+    return [(p.retailer?retailerName(p.retailer)+' · ':'Reference price · ')+money(p.price),priceText(p,snapshot)];
+}
 function offerCard(offer, snapshot, title) {
     const card = node('div', 'comparison-offer');
     if (title) card.append(node('strong','comparison-title', title));
@@ -104,7 +111,8 @@ export function renderComparison(target, data, options = {}) {
     const {snapshot=false, onPage, onOpen, sorts={}, open={exact:true,similar:false}, busy=false} = options;
     const p = data.product;
     const summary = node('div','offers-summary');
-    summary.append(node('h3','',p.title || [p.brand,p.model].filter(Boolean).join(' ') || 'Current product'),node('p','comparison-muted',retailerName(p.retailer)+' · '+money(p.price)),node('p','comparison-muted',priceText(p,snapshot)));
+    summary.append(node('h3','',p.title || [p.brand,p.model].filter(Boolean).join(' ') || 'Current product'));
+    for (const line of productSummaryLines(p,snapshot,data.status)) summary.append(node('p','comparison-muted',line));
     if (statuses[data.status]) summary.append(node('p','comparison-muted',statuses[data.status]));
     if (data.warnings?.length) summary.append(node('p','comparison-muted','Some details or prices could not be confirmed.'));
     if (Object.keys(p.specifications || {}).length) {

@@ -1,9 +1,9 @@
-name: "20 · Ops / Infrastructure"
+name: "03 · Infrastructure — GCP plan/apply"
 on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Infrastructure operation
+        description: Plan previews changes; apply makes reviewed infrastructure changes
         type: choice
         options: [plan, apply]
         default: plan

@@ -1,0 +1,87 @@
+# Isolated, Docker-only demonstration. The existing compose.yaml remains the developer DB.
+name: smartcart-local
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: smartcart
+      POSTGRES_USER: smartcart
+      POSTGRES_PASSWORD: smartcart-local-only
+    volumes:
+      - catalog:/var/lib/postgresql/data
+      - ./data/ingestion/sql/001_catalog.sql:/docker-entrypoint-initdb.d/001_catalog.sql:ro
+      - ./data/ingestion/sql/002_real_catalog.sql:/docker-entrypoint-initdb.d/002_real_catalog.sql:ro
+      - ./data/ingestion/sql/003_api_contract.sql:/docker-entrypoint-initdb.d/003_api_contract.sql:ro
+      - ./data/ingestion/snapshot/catalog.sql:/docker-entrypoint-initdb.d/004_snapshot.sql:ro
+    healthcheck:
+      # TCP is available only after the PostgreSQL initialization scripts finish.
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB -Atqc 'SELECT count(*) > 0 FROM catalog.api_product_offers' | grep -qx t"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  api:
+    build:
+      context: .
+      dockerfile: cloud/docker/Dockerfile.backend
+    environment:
+      SPRING_PROFILES_ACTIVE: db,local-test
+      SERVER_ADDRESS: 127.0.0.1
+      PORT: '8080'
+      DB_URL: jdbc:postgresql://postgres:5432/smartcart
+      DB_USER: smartcart
+      DB_PASSWORD: smartcart-local-only
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /api/v1/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '\"catalog\"[[:space:]]*:[[:space:]]*\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  dashboard:
+    build:
+      context: .
+      dockerfile: cloud/docker/Dockerfile.local-dashboard
+    # The static server and loopback-only local-test API share a network namespace.
+    # The API port is never published. The website proxies only two API routes.
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health | grep -q '\"catalog\"[[:space:]]*:[[:space:]]*\"UP\"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  collector:
+    profiles: [ingestion]
+    build:
+      context: data/ingestion
+      dockerfile: Dockerfile.collector
+    shm_size: 512mb
+    init: true
+    environment:
+      SMARTCART_WORKERS: '3'
+    volumes:
+      - raw:/output
+  loader:
+    profiles: [ingestion]
+    build:
+      context: data/ingestion
+      dockerfile: Dockerfile.loader
+    environment:
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_NAME: smartcart
+      DB_USER: smartcart
+      DB_PASSWORD: smartcart-local-only
+    volumes:
+      - raw:/output:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  catalog:
+  raw:

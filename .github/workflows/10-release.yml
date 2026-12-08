@@ -1,22 +1,22 @@
-name: "10 · CD / Release"
+name: "02 · CD — GCP application"
 on:
   workflow_dispatch:
     inputs:
       scope:
-        description: Component scope (frontend releases Chrome extension)
+        description: Select API, ingestion workers, all components, or the extension artifact only
         type: choice
         options: [all, ingestion, api, frontend]
-        default: all
+        default: api
       execute_ingestion:
-        description: Run collection and load after worker deployment
+        description: Optional - run live collection and loading (leave off for ordinary releases)
         type: boolean
         default: false
       schema_confirmed:
-        description: Reviewed/applied required SQL; compatible with currently serving API
+        description: Only for reviewed schema changes - confirm required SQL is already applied
         type: boolean
         default: false
       release_sha:
-        description: Validated main commit SHA (blank = dispatched main commit)
+        description: Optional exact validated main SHA (blank uses current main)
         type: string
         required: false
 permissions:

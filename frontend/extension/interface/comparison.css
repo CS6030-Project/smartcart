@@ -44,3 +44,6 @@
 .feature-table{font-size:12px;line-height:1.5}
 .feature-table th{font-size:11px;font-weight:700;color:#c0bbd6}
 #scan-status{font-size:13px;line-height:1.5}
+
+/* Shared result cards: more readable titles and evidence. */
+.comparison-title{line-height:1.4;overflow-wrap:anywhere}.comparison-offer{min-width:0}.comparison-muted{color:#c2bcd8;line-height:1.5}.comparison-highlights p{line-height:1.5}.comparison-row{gap:8px}.feature-table td,.feature-table th{overflow-wrap:anywhere}.feature-details summary{line-height:1.5}.comparison-section>summary{line-height:1.45}.comparison-button:focus-visible,.comparison-sort:focus-visible{outline:2px solid #c9baff;outline-offset:2px}

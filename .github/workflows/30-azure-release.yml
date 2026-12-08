@@ -1,4 +1,4 @@
-name: "30 · CD / Azure Website"
+name: "04 · CD — Azure website and extension"
 on:
   workflow_dispatch:
 permissions:

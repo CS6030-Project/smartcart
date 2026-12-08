@@ -3,7 +3,7 @@ import { WalmartScrapper } from '../scrappers/WalmartScrapper.js';
 import { StructuredScrapper } from '../scrappers/StructuredScrapper.js';
 import { ApiClient } from '../managers/ApiClient.js';
 import { PopupView } from '../managers/PopupView.js';
-import { GATEWAY, FIREBASE_WEB_API_KEY, DASHBOARD_ORIGIN } from '../config.js';
+import { GATEWAY, FIREBASE_WEB_API_KEY, DASHBOARD_ORIGIN, LOCAL_DEMO } from '../config.js';
 import { configOf, retailerFor, scanCacheKey, validScanCache } from '../shared.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const popupView = new PopupView(apiClient);
     const scrappers = [new StructuredScrapper()];
     const walmart = new WalmartScrapper();
-    const configured = async () => FIREBASE_WEB_API_KEY || (await chrome.storage.local.get('firebaseWebKey')).firebaseWebKey;
+    const configured = async () => LOCAL_DEMO || FIREBASE_WEB_API_KEY || (await chrome.storage.local.get('firebaseWebKey')).firebaseWebKey;
 
     dashboardButton.title='Open My SmartCart (hold Shift for the local dashboard)';
     dashboardButton.addEventListener('click', event => {
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const url=DASHBOARD_ORIGIN && !event.shiftKey ? DASHBOARD_ORIGIN+'/?from=extension#saved' : fallback;
         chrome.tabs.create({url}).catch(()=>chrome.tabs.create({url:fallback}));
     });
-    settings.hidden = Boolean(FIREBASE_WEB_API_KEY);
+    settings.hidden = LOCAL_DEMO || Boolean(FIREBASE_WEB_API_KEY);
     settings.addEventListener('click', async () => {connection.hidden=!connection.hidden; if(!connection.hidden)keyInput.value=await configured()||'';});
     connection.addEventListener('submit', async e => {
         e.preventDefault();
@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     button.addEventListener('click', async () => {
         if (button.disabled) return;
-        button.disabled=true; button.textContent='Scanning…';
+        button.disabled=true; button.textContent='Scanning…'; document.body.classList.add('scanning');
         popupView.reset();
         try {
             if (!await configured()) {connection.hidden=false;throw new Error('Enter the Firebase web API key first.');}
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const [currentUrl,currentId]=await Scrapper.getUrlId();
             if (currentId!==tabId || currentUrl!==url) throw new Error('The active page changed. Scan again.');
             popupView.updateProduct(product);
-            popupView.showStatus('Finding offers and alternatives…');
+            popupView.showStatus(LOCAL_DEMO?'Comparing with the local catalog…':'Finding offers and alternatives… The first request after inactivity may take longer.');
             const offers=await apiClient.getOffers(product);
             const [latestUrl,latestId]=await Scrapper.getUrlId();
             if (latestId!==tabId||latestUrl!==url) throw new Error('The active page changed. Scan again.');
@@ -83,6 +83,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             popupView.showStatus('');
         } catch (error) {
             popupView.reset(); popupView.showError(error.message || 'Unable to scan this page.');
-        } finally {button.disabled=false;button.textContent='Scan';}
+        } finally {button.disabled=false;button.textContent='Scan';document.body.classList.remove('scanning');}
     });
 });

@@ -1,0 +1,10 @@
+FROM python:3.12-slim AS build
+WORKDIR /src
+COPY frontend ./frontend
+COPY cloud/scripts/package-extension.py cloud/scripts/package-dashboard.py cloud/scripts/build-local-demo.py ./cloud/scripts/
+RUN python3 cloud/scripts/build-local-demo.py /site
+
+FROM nginx:alpine
+COPY cloud/docker/local-dashboard.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /site/ /usr/share/nginx/html/
+EXPOSE 3000

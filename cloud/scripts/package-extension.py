@@ -18,8 +18,8 @@ FILES = ['manifest.json', 'smartcart.png', 'worker.js', 'shared.js', 'config.js'
 
 def origin_value(value):
     value=value.strip()
-    if value and not re.fullmatch(r'https://[a-z0-9-]+(?:\.[a-z0-9-]+)*\.azurewebsites\.net', value):
-        raise SystemExit('AZURE_DASHBOARD_ORIGIN must be the exact HTTPS Azure App Service origin (no trailing slash).')
+    if value and not re.fullmatch(r'https://[a-z0-9-]+(?:\.[a-z0-9-]+)*\.azurestaticapps\.net', value):
+        raise SystemExit('AZURE_DASHBOARD_ORIGIN must be the exact HTTPS Azure Static Web Apps origin (no trailing slash).')
     return value
 
 def package(output):

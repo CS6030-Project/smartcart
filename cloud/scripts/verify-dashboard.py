@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 site=Path(sys.argv[1]);sha,run,attempt=sys.argv[2:]
 origin=os.getenv('AZURE_DASHBOARD_ORIGIN','')
-assert re.fullmatch(r'https://[a-z0-9-]+(?:\.[a-z0-9-]+)*\.azurewebsites\.net',origin), 'Missing or invalid Azure origin'
+assert re.fullmatch(r'https://[a-z0-9-]+(?:\.[a-z0-9-]+)*\.azurestaticapps\.net',origin), 'Missing or invalid Azure origin'
 m=json.loads((site/'release.json').read_text())
 assert (m['commit'],m['runId'],m['attempt'])==(sha,run,attempt),'Wrong CI build'
 assert m['configured'] is True and m['dashboardOrigin']==origin,'Incorrect release configuration'
@@ -21,5 +21,5 @@ with ZipFile(p) as z:
     for name in ['config.js','shared.js','managers/GuestClient.js','managers/ComparisonView.js']:
         assert z.read(name)==(site/name).read_bytes(),f'Mismatch: {name}'
 assert re.search(r'export const FIREBASE_WEB_API_KEY = "AIza[A-Za-z0-9_-]{30,50}";', (site/'config.js').read_text()),'Missing Firebase configuration'
-assert (site/'server.mjs').is_file(), 'Missing App Service host'
-print('Verified exact CI release, ZIP, shared modules, public configuration and App Service host.')
+assert json.loads((site/'staticwebapp.config.json').read_text())['routes'][1]=={'route':'/ops/*','allowedRoles':['smartcart-admin']},'Ops route is not role protected'
+print('Verified exact CI release, ZIP, shared modules, public configuration and operations policy.')

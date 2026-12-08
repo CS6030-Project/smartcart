@@ -38,12 +38,17 @@ jobs:
           gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "extension-$sha-$attempt" --dir .local/extension
           cmp azure-site/downloads/smartcart-extension.zip .local/extension/smartcart-extension.zip
           python3 cloud/scripts/verify-dashboard.py azure-site "$sha" "$run" "$attempt"
-      - name: Deploy tested files to Azure App Service
-        uses: azure/webapps-deploy@v3
+      - name: Deploy tested files to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
         with:
-          app-name: ${{ vars.AZURE_APP_NAME }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: azure-site
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          production_branch: main
+          app_location: azure-site
+          api_location: ''
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
       - name: Verify public site, release metadata, ZIP and protected operations
         run: |
           set -euo pipefail
@@ -53,12 +58,8 @@ jobs:
           cmp /tmp/live-extension.zip azure-site/downloads/smartcart-extension.zip
           curl --fail --silent --show-error "$AZURE_DASHBOARD_ORIGIN/" -o /tmp/live-index.html
           grep -Fq 'My SmartCart' /tmp/live-index.html
-          for path in /ops /ops/ /ops/index.html /ops/ops.js /team-auth/me; do
+          for path in /ops /ops/ /ops/index.html /ops/ops.js; do
             code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$AZURE_DASHBOARD_ORIGIN$path")
             case "$code" in 301|302|303|307|308|401|403) ;; *) echo "Admin route not protected: $path HTTP $code"; exit 1;; esac
           done
-          code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$AZURE_DASHBOARD_ORIGIN/server.mjs")
-          [[ "$code" == 404 ]] || { echo 'Server source exposed or unavailable'; exit 1; }
-          code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$AZURE_DASHBOARD_ORIGIN/team-auth/login/github")
-          [[ "$code" == 302 ]] || { echo 'GitHub OAuth not configured'; exit 1; }
           printf '### Azure website deployed\n%s\n\nVerified public release, matching ZIP, and anonymous operations denial.\n' "$AZURE_DASHBOARD_ORIGIN" >> "$GITHUB_STEP_SUMMARY"

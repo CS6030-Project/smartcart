@@ -126,9 +126,17 @@ jobs:
         run: terraform init -backend=false -input=false
       - name: Validate
         run: terraform validate -no-color
+      - name: Azure Terraform format
+        working-directory: cloud/terraform/azure
+        run: terraform fmt -check -recursive
+      - name: Azure Terraform init and validate
+        working-directory: cloud/terraform/azure
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate -no-color
 
   extension:
-    name: Chrome extension tests and package
+    name: Chrome extension and dashboard tests and package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -146,7 +154,26 @@ jobs:
       - name: Package Chrome extension
         env:
           FIREBASE_WEB_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FIREBASE_WEB_API_KEY || '' }}
+          AZURE_DASHBOARD_ORIGIN: ${{ github.ref == 'refs/heads/main' && vars.AZURE_DASHBOARD_ORIGIN || '' }}
+          SMARTCART_REQUIRE_RELEASE_CONFIG: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
         run: python3 cloud/scripts/package-extension.py /tmp/smartcart-extension.zip
+      - name: Build web dashboard from exact extension package
+        env:
+          SMARTCART_REQUIRE_RELEASE_CONFIG: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
+        run: python3 cloud/scripts/package-dashboard.py /tmp/smartcart-extension.zip /tmp/smartcart-site
+      - name: Test dashboard and extension bridge
+        run: |
+          cp -R frontend/dashboard/tests /tmp/smartcart-site/tests
+          cp frontend/dashboard/package.json /tmp/smartcart-site/package.json
+          SMARTCART_SITE=/tmp/smartcart-site node --test /tmp/smartcart-site/tests/*.test.js
+          rm -rf /tmp/smartcart-site/tests /tmp/smartcart-site/package.json
+          find /tmp/smartcart-site -name '*.js' -print0 | xargs -0 -n 1 node --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-${{ github.sha }}-${{ github.run_attempt }}
+          path: /tmp/smartcart-site/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: extension-${{ github.sha }}-${{ github.run_attempt }}

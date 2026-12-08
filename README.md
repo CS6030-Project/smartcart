@@ -35,6 +35,6 @@ bash run-tests.sh
 
 [Operations: migration, Cloud SQL local testing, ingestion, deployment, monitoring](docs/operations.md) · [API and matching](docs/api.md) · [Postman](docs/SmartCart.postman_collection.json).
 
-Ingestion and refined API validated locally against Cloud SQL. Full CI prepares release artifacts; manual CD promotes validated versions in the single live environment. Guest authentication and Gateway infrastructure are configured in Terraform; live verification, Azure and monitoring are required before public deployment. No production credentials in repository.
+The GCP comparison API and catalog are deployed behind an authenticated Gateway. Full CI prepares validated images and client artifacts; GCP CD promotes reviewed API candidates. The Azure companion workspace supports saved products, standalone comparison, a detailed technical guide, installation and role-protected operations. Azure CD deploys the validated static artifact and the exact installable extension ZIP. See [Azure setup and verification](docs/azure.md). The deployment hostname and credentials are configured outside Git. No production credentials in repository.
 
 Team: Rishikesh — ingestion, cloud/DevOps; Aayush — backend; Diego — extension/dashboard. Shared integration, testing and report.

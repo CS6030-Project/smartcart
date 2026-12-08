@@ -3,7 +3,7 @@ import { WalmartScrapper } from '../scrappers/WalmartScrapper.js';
 import { StructuredScrapper } from '../scrappers/StructuredScrapper.js';
 import { ApiClient } from '../managers/ApiClient.js';
 import { PopupView } from '../managers/PopupView.js';
-import { GATEWAY, FIREBASE_WEB_API_KEY } from '../config.js';
+import { GATEWAY, FIREBASE_WEB_API_KEY, DASHBOARD_ORIGIN } from '../config.js';
 import { configOf, retailerFor, scanCacheKey, validScanCache } from '../shared.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -18,7 +18,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const walmart = new WalmartScrapper();
     const configured = async () => FIREBASE_WEB_API_KEY || (await chrome.storage.local.get('firebaseWebKey')).firebaseWebKey;
 
-    dashboardButton.addEventListener('click', () => chrome.tabs.create({url:chrome.runtime.getURL('extensionDashboard/dashboard.html')}));
+    dashboardButton.title='Open My SmartCart (hold Shift for the local dashboard)';
+    dashboardButton.addEventListener('click', event => {
+        const fallback=chrome.runtime.getURL('extensionDashboard/dashboard.html');
+        const url=DASHBOARD_ORIGIN && !event.shiftKey ? DASHBOARD_ORIGIN+'/?from=extension#saved' : fallback;
+        chrome.tabs.create({url}).catch(()=>chrome.tabs.create({url:fallback}));
+    });
     settings.hidden = Boolean(FIREBASE_WEB_API_KEY);
     settings.addEventListener('click', async () => {connection.hidden=!connection.hidden; if(!connection.hidden)keyInput.value=await configured()||'';});
     connection.addEventListener('submit', async e => {

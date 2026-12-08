@@ -1,0 +1,533 @@
+{
+  "displayName": "SmartCart \u2014 03 \u00b7 Data Pipeline",
+  "mosaicLayout": {
+    "columns": 12,
+    "tiles": [
+      {
+        "xPos": 0,
+        "yPos": 0,
+        "width": 12,
+        "height": 2,
+        "widget": {
+          "title": "Production | Data pipeline",
+          "text": {
+            "content": "**Cloud Workflows \u2192 collector \u2192 raw Cloud Storage \u2192 loader \u2192 PostgreSQL**. Choose Last 7 days or a known ingestion execution window. Job success does not prove catalog completeness or price freshness. Daily storage gauges can be delayed.",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 2,
+        "width": 12,
+        "height": 2,
+        "widget": {
+          "title": "01 | Workflow orchestration",
+          "text": {
+            "content": "`smartcart-ingestion` \u00b7 Scheduled or manually triggered orchestration. [Workflow executions](https://console.cloud.google.com/workflows/workflow/us-central1/smartcart-ingestion/executions?project=smartcart-cs6030).",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 4,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Finished workflow executions by status",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"workflows.googleapis.com/finished_execution_count\" AND resource.type=\"workflows.googleapis.com/Workflow\" AND resource.labels.workflow_id=\"smartcart-ingestion\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.status"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "300s",
+                "legendTemplate": "${status}"
+              }
+            ],
+            "yAxis": {
+              "label": "Executions / interval",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 4,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Workflow duration | p50 / p95",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"workflows.googleapis.com/execution_times\" AND resource.type=\"workflows.googleapis.com/Workflow\" AND resource.labels.workflow_id=\"smartcart-ingestion\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_DELTA",
+                      "crossSeriesReducer": "REDUCE_PERCENTILE_50"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "300s",
+                "legendTemplate": "p50"
+              },
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"workflows.googleapis.com/execution_times\" AND resource.type=\"workflows.googleapis.com/Workflow\" AND resource.labels.workflow_id=\"smartcart-ingestion\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_DELTA",
+                      "crossSeriesReducer": "REDUCE_PERCENTILE_95"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "300s",
+                "legendTemplate": "p95"
+              }
+            ],
+            "yAxis": {
+              "label": "Seconds",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 8,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Started workflow executions",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"workflows.googleapis.com/started_execution_count\" AND resource.type=\"workflows.googleapis.com/Workflow\" AND resource.labels.workflow_id=\"smartcart-ingestion\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "300s",
+                "legendTemplate": "Started"
+              }
+            ],
+            "yAxis": {
+              "label": "Executions / interval",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 8,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Workflow execution backlog",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"workflows.googleapis.com/execution_backlog_size\" AND resource.type=\"workflows.googleapis.com/Workflow\" AND resource.labels.workflow_id=\"smartcart-ingestion\" AND resource.labels.location=\"us-central1\"",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_MAX",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "Pending"
+              }
+            ],
+            "yAxis": {
+              "label": "Pending executions",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 12,
+        "width": 12,
+        "height": 2,
+        "widget": {
+          "title": "02 | Collection and loading jobs",
+          "text": {
+            "content": "`smartcart-collector` and `smartcart-loader` \u00b7 Executions and task attempts are distinct. Billable time is not wall-clock execution duration. [Cloud Run jobs](https://console.cloud.google.com/run/jobs?project=smartcart-cs6030).",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 14,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Completed job executions by result",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/completed_execution_count\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "resource.label.job_name",
+                        "metric.label.result"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "300s",
+                "legendTemplate": "${job_name} | ${result}"
+              }
+            ],
+            "yAxis": {
+              "label": "Executions / interval",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 14,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Completed task attempts by result",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/completed_task_attempt_count\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "resource.label.job_name",
+                        "metric.label.result"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "300s",
+                "legendTemplate": "${job_name} | ${result}"
+              }
+            ],
+            "yAxis": {
+              "label": "Attempts / interval",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 18,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Running job executions",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/job/running_executions\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_MAX",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "resource.label.job_name"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "${job_name}"
+              }
+            ],
+            "yAxis": {
+              "label": "Executions",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 18,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Job billable instance time",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/billable_instance_time\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "aggregation": {
+                      "alignmentPeriod": "300s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "resource.label.job_name"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "300s",
+                "legendTemplate": "${job_name}"
+              }
+            ],
+            "yAxis": {
+              "label": "Instance seconds / interval",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 22,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Job CPU utilization | p95",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/cpu/utilizations\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_DELTA",
+                      "crossSeriesReducer": "REDUCE_PERCENTILE_95",
+                      "groupByFields": [
+                        "resource.label.job_name"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "${job_name}"
+              }
+            ],
+            "yAxis": {
+              "label": "Utilization",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 22,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Job memory utilization | p95",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"run.googleapis.com/container/memory/utilizations\" AND resource.type=\"cloud_run_job\" AND resource.labels.location=\"us-central1\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\")",
+                    "aggregation": {
+                      "alignmentPeriod": "60s",
+                      "perSeriesAligner": "ALIGN_DELTA",
+                      "crossSeriesReducer": "REDUCE_PERCENTILE_95",
+                      "groupByFields": [
+                        "resource.label.job_name"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "60s",
+                "legendTemplate": "${job_name}"
+              }
+            ],
+            "yAxis": {
+              "label": "Utilization",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 26,
+        "width": 12,
+        "height": 2,
+        "widget": {
+          "title": "03 | Raw object storage",
+          "text": {
+            "content": "`smartcart-cs6030-smartcart-raw` \u00b7 These native storage metrics are sampled daily; they are not counts of product records. Lifecycle retention affects trends. [Raw bucket](https://console.cloud.google.com/storage/browser/smartcart-cs6030-smartcart-raw?project=smartcart-cs6030).",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 28,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Raw storage object count",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"storage.googleapis.com/storage/object_count\" AND resource.type=\"gcs_bucket\" AND resource.labels.bucket_name=\"smartcart-cs6030-smartcart-raw\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_NEXT_OLDER",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "86400s",
+                "legendTemplate": "Objects"
+              }
+            ],
+            "yAxis": {
+              "label": "Objects",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 6,
+        "yPos": 28,
+        "width": 6,
+        "height": 4,
+        "widget": {
+          "title": "Raw storage total bytes",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "project=\"smartcart-cs6030\" AND metric.type=\"storage.googleapis.com/storage/total_bytes\" AND resource.type=\"gcs_bucket\" AND resource.labels.bucket_name=\"smartcart-cs6030-smartcart-raw\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_NEXT_OLDER",
+                      "crossSeriesReducer": "REDUCE_SUM"
+                    }
+                  }
+                },
+                "plotType": "LINE",
+                "minAlignmentPeriod": "86400s",
+                "legendTemplate": "Stored bytes"
+              }
+            ],
+            "yAxis": {
+              "label": "Bytes",
+              "scale": "LINEAR"
+            },
+            "chartOptions": {
+              "mode": "COLOR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 32,
+        "width": 12,
+        "height": 5,
+        "widget": {
+          "title": "Collector and loader warnings / errors",
+          "logsPanel": {
+            "filter": "resource.type=\"cloud_run_job\" AND (resource.labels.job_name=\"smartcart-collector\" OR resource.labels.job_name=\"smartcart-loader\") AND severity>=WARNING",
+            "resourceNames": [
+              "projects/smartcart-cs6030"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
